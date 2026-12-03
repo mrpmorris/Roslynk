@@ -24,7 +24,7 @@ public sealed class OpenSolutionTool
 	[Description("""
 		Opens a .sln/.slnx and waits for the initial load (up to the server's load timeout); repeated opens reuse the instance.
 		Headers: solutionId (absolute path with forward slashes, reusable verbatim in JSON), status, projects, loadDiagnostics. Body: <projectPath>,<documentCount> per project.
-		noWait=true starts or reuses the load and returns immediately with status=Building (fire-and-forget pre-warming).
+		noWait=true starts or reuses the load and returns immediately with status=Building (Ready if already loaded; fire-and-forget pre-warming).
 		Missing solution: NotFound; failed load: Faulted.
 		""")]
 	[McpServerTool(

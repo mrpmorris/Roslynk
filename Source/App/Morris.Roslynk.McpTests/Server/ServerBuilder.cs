@@ -5,8 +5,8 @@ using Morris.Roslynk;
 namespace Morris.Roslynk.McpTests.Server;
 
 /// <summary>
-/// Builds the published tool set exactly the way the real host does (AddRoslynk +
-/// WithRoslynkTools) and owns the service provider for its lifetime. Shared as an IClassFixture:
+/// Builds the published tool set with the real host's tool registration (AddRoslynk +
+/// WithRoslynkTools, default engine values, no server options) and owns the service provider for its lifetime. Shared as an IClassFixture:
 /// exactly one instance per test class, instantiated by xUnit, disposed after the class's tests
 /// complete - no test can ever witness a second instance.
 /// </summary>

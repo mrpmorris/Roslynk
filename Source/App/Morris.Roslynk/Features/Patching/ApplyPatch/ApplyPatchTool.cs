@@ -38,15 +38,15 @@ public sealed class ApplyPatchTool
 		(e.g. .csproj/.json/.md). Creation/deletion, binary files and paths outside that folder:
 		NotSupported; missing files: NotFound.
 
-		Header-only result: applied=<Y|N>. Hunk headers may omit line numbers (bare '@@'); each hunk
-		must match exactly once, so provide unique context. Several sections for the same file apply
+		Header-only result: applied=<Y|N>. Hunk headers may omit line numbers (bare '@@'); a bare hunk
+		must match exactly once, so provide unique context; a numbered hunk takes the match nearest its line. Several sections for the same file apply
 		in order, each against the previous section's result (as in concatenated git format-patch
 		output); the file is written once. Unique-suffix paths also resolve, adding
 		resolvedPath=<solution-relative path>.
 		Ambiguous paths return candidate=<path>; rejections list rejected=<path>.
 		Unmatched/ambiguous hunks: Conflict with file/reason; no file sections: Invalid.
 
-		baseVersions pairs patch paths with documentVersion: SHA-256 hex of loaded text encoded as
+		baseVersions pairs patch paths with documentVersion: SHA-256 hex of the file's current disk text encoded as
 		UTF-8 without BOM. No read tool reports this hash; supply only if you can compute it exactly.
 		Mismatches return Stale with stale=<path>.
 		""")]
