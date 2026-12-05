@@ -1,0 +1,25 @@
+{
+  "name": "roslynk",
+  "displayName": "Roslynk",
+  "version": "1.0.0",
+  "description": "Semantic C# intelligence for agents via Roslyn — diagnostics, navigation, find-references, rename, code actions, and more without waiting on a full build.",
+  "author": {
+    "name": "Peter Morris",
+    "email": "mrpmorris@gmail.com"
+  },
+  "homepage": "https://github.com/mrpmorris/Roslynk",
+  "repository": "https://github.com/mrpmorris/Roslynk",
+  "license": "MIT",
+  "keywords": [
+    "roslynk",
+    "roslyn",
+    "csharp",
+    "dotnet",
+    "mcp",
+    "diagnostics",
+    "refactoring",
+    "semantic",
+    "grok-build"
+  ],
+  "logo": "Images/roslynk-logo-small.png"
+}
