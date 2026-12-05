@@ -121,8 +121,9 @@ public sealed class MultiQueryTool
 	/// smallest-first (an exchange argument: any selection can be improved by swapping a chosen result for
 	/// a smaller unchosen one), with exact-size ties broken by request index. Delivered slots are emitted
 	/// in request order; dropped operations become one retry= header line. The batch limit is not a
-	/// constant but the framing itself: a batch whose worst-case retry line cannot fit the budget is
-	/// refused before anything runs.
+	/// constant but the framing itself: the pre-flight check sizes every retry entry at its narrowest and
+	/// refuses the batch before anything runs when even that minimum-width line cannot fit; the actual
+	/// all-dropped retry line is measured again after the operations run.
 	/// </remarks>
 	internal async Task<string> ExecuteBatchAsync(
 		SolutionModel pinnedModel,

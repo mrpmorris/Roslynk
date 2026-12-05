@@ -15,7 +15,7 @@ The `[McpServerToolType]` feature tool slices of the engine, one folder per tool
 - Patching: [Patching](Patching/README.md) - `apply_patch`: content-anchored unified diffs against current disk text.
 - Refactorings: [Refactorings](Refactorings/README.md) - `extract_method`: Roslyn-driven extraction persisted through the write pipeline.
 - References: [References](References/README.md) - `find_references`, `find_reads`, `find_writes`, `rename_symbol`: reference finding and multi-projection renaming.
-- Signatures: [Signatures](Signatures/README.md) - `change_signature`, `rename_parameter`: parameter edits across a declaration's family.
+- Signatures: [Signatures](Signatures/README.md) - `change_signature`: adds an optional parameter to one ordinary method or local function; `rename_parameter`: renames a parameter across the declaration's override/interface/partial family.
 - Solutions: [Solutions](Solutions/README.md) - `open_solution`, `reload_solution`, `get_solution_status`: the solution lifecycle tools.
 - Symbols: [Symbols](Symbols/README.md) - the name- and position-based inspection tools (search, hierarchy, members, declarations, bodies, definitions, expression facts).
 - Usings: [Usings](Usings/README.md) - `remove_unused_usings`: CS8019 and Razor `@using` cleanup.

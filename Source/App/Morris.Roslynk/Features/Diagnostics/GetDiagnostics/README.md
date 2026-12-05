@@ -23,7 +23,7 @@ The `get_diagnostics` tool: it returns compiler and analyzer diagnostics for the
 
 ## Side Effects
 
-- Triggers compilation and analyzer runs through the queued diagnostics path; results are memoized per project by `DiagnosticsService` (GetDiagnosticsTool.cs - GetDiagnosticsCoreAsync).
+- Triggers compilation and analyzer runs through the queued diagnostics path; results are memoized per project by the instance's `SolutionSnapshot` task table ([LIF-7](../../../Infrastructure/Lifecycle/README.md)) — `DiagnosticsService` itself memoizes nothing ([DIA-1](../../../Infrastructure/Diagnostics/README.md)) (GetDiagnosticsTool.cs - GetDiagnosticsCoreAsync).
 - Never writes to disk ([SP-2](../../../../../../docs/specs/points.md)).
 
 ## Verification

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Symbols area holds the name- and position-based symbol inspection tools: search, type hierarchy, member listing, declaration and body retrieval, position-based definition lookup, and expression facts. All are read-only MCP tools following the shared read-only contracts [SP-1](../../../../../docs/specs/points.md)–[SP-5](../../../../../docs/specs/points.md).
+The Symbols area holds the name- and position-based symbol inspection tools: search, type hierarchy, member listing, declaration and body retrieval, position-based definition lookup, implementation listing, and expression facts. All are read-only MCP tools following the shared read-only contracts [SP-1](../../../../../docs/specs/points.md)–[SP-5](../../../../../docs/specs/points.md).
 
 ## Subdirectories & Boundaries
 

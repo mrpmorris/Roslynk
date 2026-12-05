@@ -54,7 +54,7 @@ public sealed class RemoveUnusedUsingsTool
 		Razor @using lines. filePath also accepts a unique path suffix or file name; a fallback match
 		adds resolvedPath=<solution-relative path>. Additional header: removedCount.
 		No changes: applied=N, removedCount=0; safe to rerun.
-		NotFound: unloaded source file. Ambiguous: several matching files, with those paths as candidates.
+		NotFound: filePath does not resolve to a solution-compiled .cs, .razor or .cshtml document. Ambiguous: several matching files, with those paths as candidates.
 		""")]
 	[McpServerTool(
 		Name = RemoveUnusedUsingsName,

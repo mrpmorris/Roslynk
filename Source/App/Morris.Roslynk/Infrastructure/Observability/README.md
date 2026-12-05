@@ -15,7 +15,7 @@ The engine's single telemetry surfaces: one `ActivitySource` for spans, one `Met
 ## Invariants
 
 - **OBS-1** — All Roslynk spans are emitted from the single `ActivitySource` named `Morris.Roslynk` and all metrics from the single `Meter` of the same name; new spans or instruments must use these instances, never a new source or meter (RoslynkActivitySource.cs - RoslynkActivitySource; RoslynkMeter.cs - RoslynkMeter).
-- **OBS-2** — Instrument names and tag keys are public constants, so emitters and dashboards share one vocabulary instead of scattered string literals (ActivityTags.cs - ActivityTags; RoslynkMeter.cs - RoslynkMeter; SolutionMetrics.cs - SolutionMetrics).
+- **OBS-2** — Instrument names and the cross-cutting tag keys are public constants, so emitters and dashboards share one vocabulary for them; span-local tag keys (scan, diagnostic-count, analyzer, resolve/match, position, load-progress, changed-count) are emitted as inline literals at their emit sites — `roslynk.diagnostic.count` is spelled in two files (ActivityTags.cs - ActivityTags; RoslynkMeter.cs - RoslynkMeter; SolutionMetrics.cs - SolutionMetrics; DiagnosticsService.cs - GetProjectDiagnosticsAsync; DocumentDiagnosticsProvider.cs - AnalyzerDiagnosticsAsync).
 - **OBS-3** — The open-solution count is observed at collection time from `InstanceRegistry.OpenSolutionPaths` through an observable up-down counter, so the open, close, evict and reload paths never keep a running total in sync (SolutionMetrics.cs - SolutionMetrics).
 
 ## Side Effects

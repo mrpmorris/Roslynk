@@ -2,7 +2,7 @@
 
 ## Overview
 
-`get_callers` is a read-only MCP tool that finds the members that call a given member, including the implicit calls the compiler inserts: `foreach`/`await` enumeration and awaiter members, `using` disposal, deconstruction and positional patterns, collection `Add`, operator tokens, query methods, interpolated-string handlers and implicit `base()`. It complements `get_callees`, which deliberately excludes those implicit calls.
+`get_callers` is a read-only MCP tool that finds the members that call a given member, including the implicit calls the compiler inserts: `foreach`/`await` enumeration and awaiter members, `using` disposal, deconstruction and positional patterns, collection `Add`, operator tokens, query methods, interpolated-string handlers, implicit `base()`, and the `Length`/`Count`/indexer/`Slice` calls behind `^`, `..` and list/slice patterns. It complements `get_callees`, which excludes only the compiler-inserted plumbing — `foreach`/`await` enumeration and awaiter members, deconstruction and positional patterns, implicit `^`/`..` support and collection expressions — and reports the remaining implicit invocations (`using` disposal, collection-initializer `Add`, query methods, interpolated-string handler members, implicit `base()`, user-defined operators and conversions) as ordinary callees ([CAL-2](../../../Infrastructure/Callers/README.md)).
 
 ## Interface
 

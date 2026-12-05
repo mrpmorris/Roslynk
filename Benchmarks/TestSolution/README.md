@@ -11,7 +11,7 @@ It is self-contained: it carries its own solution file, projects and shared buil
 | `Source/Warehouse.Core/` | Inventory and pricing model. |
 | `Source/Warehouse.Cli/` | Console entry point and commands. |
 | `Source/Warehouse.Reporting/` | Report and stock-take helpers. |
-| `data/seed-stock.json` | Seed stock data copied next to the CLI output. |
+| `data/seed-stock.json` | Seed stock data: the CLI project links it into `data/` under its output directory, where `Program.cs` reads it. |
 | `scripts/reset.sh` | Restores this folder to its committed state and removes build output. |
 
 ## Running it

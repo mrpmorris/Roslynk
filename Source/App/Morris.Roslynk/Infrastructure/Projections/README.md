@@ -25,4 +25,4 @@ Covers conditionally-compiled code: `ProjectionService` builds the base solution
 
 ## Verification
 - See [R-1](../../../../../docs/specs/README.md).
-- Projection keying and conditional coverage regressions live under `Source/App/Morris.Roslynk.Tests/Infrastructure/Projections`.
+- Projection keying regressions live under `Source/App/Morris.Roslynk.Tests/Infrastructure/Projections`; conditional-coverage regressions live under `Source/App/Morris.Roslynk.Tests/Features/Conditionals/FindDeadConditionalsTests.cs`.

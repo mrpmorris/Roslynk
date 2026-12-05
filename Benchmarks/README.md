@@ -45,7 +45,7 @@ A faster or cheaper run is not an improvement unless it also produced a correct 
 
 ## Current status
 
-The structure and the single `find_symbol` use case exist. No benchmark run has been recorded yet, so `benchmark-results.md` contains no measurements.
+The structure and the single `find_symbol` use case exist. One `find_symbol` run has been recorded (2026-10-28), so `benchmark-results.md` holds measurements for both conditions.
 
 ## Adding use cases
 

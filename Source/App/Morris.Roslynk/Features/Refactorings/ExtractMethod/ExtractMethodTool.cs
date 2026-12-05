@@ -56,7 +56,7 @@ public sealed class ExtractMethodTool
 		- NotSupported: extraction unavailable, behavior-change warnings, new compile errors (listed),
 		  or generated .g.cs targets (including Razor output).
 		- Conflict: methodName would bind a call to another member.
-		- NotFound: unloaded source file.
+		- NotFound: filePath does not resolve to a loaded solution document.
 		- Invalid: empty/out-of-range selection or invalid methodName.
 
 		Razor selections outside C# return NotSupported; inserting a method outside @code may be unmappable.

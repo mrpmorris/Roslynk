@@ -25,4 +25,4 @@ Discovers Roslyn's built-in C# code fixes and refactorings headlessly and re-res
 
 ## Verification
 - See [R-1](../../../../../docs/specs/README.md).
-- Catalog composition and apply-by-id regressions live under `Source/App/Morris.Roslynk.Tests/Infrastructure/CodeActions`.
+- Catalog composition regressions live under `Source/App/Morris.Roslynk.Tests/Infrastructure/CodeActions`; apply-by-id regressions live under `Source/App/Morris.Roslynk.Tests/Features/CodeActions/ApplyCodeActionTests`, apply-by-diagnostic-id regressions under `Source/App/Morris.Roslynk.Tests/Features/CodeActions/ApplyCodeFixTests`.
