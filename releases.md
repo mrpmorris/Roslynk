@@ -1,5 +1,9 @@
 # Releases
 
+## Unreleased
+
+- Every telemetry tag key is a public constant on `ActivityTags` (multi-part keys nested, e.g. `ActivityTags.Load.DurationTag`), so emitters and dashboards share one vocabulary and no key is spelled twice — `roslynk.diagnostic.count` had two spellings (Fixes #226)
+
 ## 3.0.0
 
 - Target .NET 11, update compatible dependencies, and support newer MSBuild binary logs (Fixes #205)

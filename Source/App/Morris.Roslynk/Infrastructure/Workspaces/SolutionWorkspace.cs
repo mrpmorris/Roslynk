@@ -162,8 +162,8 @@ public sealed class SolutionWorkspace : IDisposable
 						{
 							projectActivity.SetTag(ActivityTags.SolutionPathTag, p.FilePath);
 							projectActivity.SetTag(ActivityTags.TargetFrameworkTag, p.TargetFramework ?? "");
-							projectActivity.SetTag("roslynk.load.elapsed", currentElapsed.TotalSeconds);
-							projectActivity.SetTag("roslynk.load.duration", durationSeconds);
+							projectActivity.SetTag(ActivityTags.Load.ElapsedTag, currentElapsed.TotalSeconds);
+							projectActivity.SetTag(ActivityTags.Load.DurationTag, durationSeconds);
 							projectSpans[key] = projectActivity;
 						}
 
