@@ -40,7 +40,7 @@ public sealed class ApplyPipeline
 			Solution target = basedOn is null ? updated : await RebaseAsync(current, basedOn, updated, token);
 			IReadOnlyList<PendingWrite> writes = await BuildWritesAsync(current, target, token);
 			await AtomicFileWriter.WriteAllAsync(writes, token);
-			activity?.SetTag("roslynk.changed.count", writes.Count);
+			activity?.SetTag(ActivityTags.ChangedCountTag, writes.Count);
 			return new WriteResult(target, writes.Select(write => write.FilePath).ToArray());
 		}, cancellationToken);
 	}

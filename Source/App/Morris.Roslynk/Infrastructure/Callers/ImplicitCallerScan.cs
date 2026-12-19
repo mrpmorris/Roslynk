@@ -32,7 +32,7 @@ internal static class ImplicitCallerScan
 
 		using (Activity? activity = RoslynkActivitySource.Instance.StartActivity("implicit_caller_scan"))
 		{
-			activity?.SetTag("roslynk.scan.kinds", scans.ToString());
+			activity?.SetTag(ActivityTags.ScanKindsTag, scans.ToString());
 			Solution solution = projection.Solution;
 			TargetIdentity identity = TargetIdentity.Of(target);
 			var callers = new ConcurrentDictionary<ISymbol, byte>(SymbolEqualityComparer.Default);
@@ -78,8 +78,8 @@ internal static class ImplicitCallerScan
 						FindDerivedConstructorCallers(model, root, target, callers, token);
 				});
 
-			activity?.SetTag("roslynk.scan.documents", documents.Count);
-			activity?.SetTag("roslynk.scan.callers", callers.Count);
+			activity?.SetTag(ActivityTags.ScanDocumentsTag, documents.Count);
+			activity?.SetTag(ActivityTags.ScanCallersTag, callers.Count);
 			return [.. callers.Keys];
 		}
 	}
