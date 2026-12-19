@@ -12,7 +12,7 @@ A read-only tool never writes to disk; its only effects are the instance acquisi
 
 ## SP-3 — Projection-wide name resolution
 
-A name-based tool resolves `symbolName` through `ProjectionService.ResolveAsync` across every conditional-compilation projection: zero matches return `error=NotFound`, with `SymbolResolver.SuggestAsync` candidates when the tool publishes them; more than one identity group returns `error=Ambiguous` via `SymbolAmbiguity.Ambiguous`. ([RES-1](../../Source/App/Morris.Roslynk/Infrastructure/Resolution/README.md), [PRJ-4](../../Source/App/Morris.Roslynk/Infrastructure/Projections/README.md)) (ProjectionService.cs - ResolveAsync; SymbolResolver.cs - SuggestAsync; SymbolAmbiguity.cs - Ambiguous)
+A name-based tool resolves `symbolName` through `ProjectionService.ResolveAsync` across every conditional-compilation projection: zero matches return `error=NotFound`, with `SymbolResolver.SuggestAsync` candidates when the tool publishes them (e.g. `find_implementations` publishes none); more than one identity group returns `error=Ambiguous` via `SymbolAmbiguity.Ambiguous`. ([RES-1](../../Source/App/Morris.Roslynk/Infrastructure/Resolution/README.md), [PRJ-4](../../Source/App/Morris.Roslynk/Infrastructure/Projections/README.md)) (ProjectionService.cs - ResolveAsync; SymbolResolver.cs - SuggestAsync; SymbolAmbiguity.cs - Ambiguous)
 
 ## SP-4 — Projection union by stable identity
 
