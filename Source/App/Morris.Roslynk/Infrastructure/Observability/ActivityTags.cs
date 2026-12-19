@@ -39,6 +39,8 @@ public static class ActivityTags
 	{
 		public const string ElapsedTag = "roslynk.load.elapsed";
 		public const string DurationTag = "roslynk.load.duration";
+		/// <summary>Why a load did not use or did not fill the compiler argument cache, on its span.</summary>
+		public const string CacheReasonTag = "roslynk.load.cache_reason";
 	}
 
 	public static class Symbol
