@@ -54,9 +54,6 @@ public sealed class SolutionWorkspace : IDisposable
 	/// </summary>
 	public bool LoadedFromCache { get; private init; }
 
-	/// <summary>Why a load did not use or did not fill the compiler argument cache, on its trace span.</summary>
-	private const string ReasonTag = "roslynk.load.cache_reason";
-
 	/// <summary>The in-process Razor generation for this workspace's solution, for regenerating after edits.</summary>
 	public RazorGenerationState Razor { get; }
 
@@ -110,7 +107,7 @@ public sealed class SolutionWorkspace : IDisposable
 			using (Activity? cacheActivity = RoslynkActivitySource.Instance.StartActivity("compiler_argument_cache_load"))
 			{
 				cached = cache.TryLoad(cachedWorkspace, solutionPath, out string reason);
-				cacheActivity?.SetTag(ReasonTag, reason);
+				cacheActivity?.SetTag(ActivityTags.Load.CacheReasonTag, reason);
 			}
 
 			if (cached is not null)
@@ -125,7 +122,7 @@ public sealed class SolutionWorkspace : IDisposable
 			cachedWorkspace.Dispose();
 
 			using CompilerArgumentCapture? capture = cache.BeginCapture(solutionPath, out string captureReason);
-			loadActivity?.SetTag(ReasonTag, captureReason);
+			loadActivity?.SetTag(ActivityTags.Load.CacheReasonTag, captureReason);
 			DateTime loadStartedUtc = DateTime.UtcNow;
 
 			MSBuildWorkspace workspace = MSBuildWorkspace.Create();
@@ -205,7 +202,7 @@ public sealed class SolutionWorkspace : IDisposable
 				{
 					using Activity? storeActivity = RoslynkActivitySource.Instance.StartActivity("compiler_argument_cache_store");
 					string? notStored = cache.Store(capture, solutionPath, solution, [.. loadDiagnostics], loadWarnings, loadStartedUtc);
-					storeActivity?.SetTag(ReasonTag, notStored ?? "");
+					storeActivity?.SetTag(ActivityTags.Load.CacheReasonTag, notStored ?? "");
 				}
 
 				loadActivity?.SetTag(ActivityTags.ProjectCountTag, solution.Projects.Count());

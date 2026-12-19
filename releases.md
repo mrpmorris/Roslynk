@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Every telemetry tag key is a public constant on `ActivityTags` (multi-part keys nested, e.g. `ActivityTags.Load.DurationTag`), so emitters and dashboards share one vocabulary and no key is spelled twice — `roslynk.diagnostic.count` had two spellings (Fixes #226)
+- Every telemetry tag key is a public constant on `ActivityTags` (multi-part keys nested, e.g. `ActivityTags.Load.DurationTag`), so emitters and dashboards share one vocabulary and no key is spelled twice — `roslynk.diagnostic.count` had two spellings and the compiler-argument-cache reason key was a private constant of `SolutionWorkspace` (Fixes #226)
 
 ## 3.0.0
 
