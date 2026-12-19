@@ -19,10 +19,11 @@ The `find_dead_code` tool: it scans each project's compilation for unreferenced 
 6. **FDC-6** — A plain disposable local declaration reported as a `Dispose` reference does not keep an unused `Dispose` alive (FindDeadCodeTool.cs - EvaluateAsync; Infrastructure/References/SpuriousDisposeReferences.cs - IsSpuriousAsync).
 7. **FDC-7** — `scope` is a case-insensitive namespace/type prefix matched against the fully qualified name (FindDeadCodeTool.cs - FindDeadCodeCoreAsync).
 8. **FDC-8** — `maxSize` caps the scan itself, not only the listing: evaluation stops once the cap is reached and `truncated=Y` may mean the cap stopped scanning; omitting `maxSize` gives a complete scan; this is a deliberate exception to the complete-set promise of [SP-5](../../../../../../docs/specs/points.md) (FindDeadCodeTool.cs - FindDeadCodeCoreAsync).
+9. **FDC-9** — A named type counts as referenced when its name is referenced, or when any of its members (including members of nested types such as C# 14 extension blocks) is referenced from outside the type's own declarations; a reduced extension call names only the method, so its containing static class is live. References from inside the type do not keep it alive (FindDeadCodeTool.cs - EvaluateAsync, CountMemberReferencesFromOutsideAsync).
 
 ## Side Effects
 
-- Runs `SymbolFinder.FindReferencesAsync` per surviving candidate across the whole solution — the dominant cost: every candidate examined is searched, reported or not, until the scan cap stops evaluation (FindDeadCodeTool.cs - EvaluateAsync).
+- Runs `SymbolFinder.FindReferencesAsync` per surviving candidate across the whole solution — the dominant cost: every candidate examined is searched, reported or not, until the scan cap stops evaluation; a type with no direct references additionally searches its members until one is referenced from outside the type (FindDeadCodeTool.cs - EvaluateAsync, CountMemberReferencesFromOutsideAsync).
 - Read-only per [SP-2](../../../../../../docs/specs/points.md).
 
 ## Verification
