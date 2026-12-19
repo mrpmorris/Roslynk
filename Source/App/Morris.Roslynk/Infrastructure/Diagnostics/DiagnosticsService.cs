@@ -41,7 +41,7 @@ public sealed class DiagnosticsService
 				collected.AddRange(diagnostics);
 
 			ImmutableArray<Diagnostic> computed = collected.ToImmutable();
-			activity?.SetTag(ActivityTags.DiagnosticCountTag, computed.Length);
+			activity?.SetTag(ActivityTags.Diagnostic.CountTag, computed.Length);
 			return computed;
 		}
 	}

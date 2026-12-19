@@ -62,8 +62,8 @@ public sealed class SymbolResolver
 
 		using (Activity? activity = RoslynkActivitySource.Instance.StartActivity("resolve_symbol"))
 		{
-			activity?.SetTag(ActivityTags.SymbolNameTag, name);
-			activity?.SetTag(ActivityTags.SymbolSignatureTag, query.ListKind != ParameterListKind.None);
+			activity?.SetTag(ActivityTags.Symbol.NameTag, name);
+			activity?.SetTag(ActivityTags.Symbol.SignatureTag, query.ListKind != ParameterListKind.None);
 
 			// A declaration search is keyed on a member's own name, which an indexer does not have — it is
 			// declared as 'this[]' and renders as 'this'. A bracketed query therefore searches for the
@@ -107,7 +107,7 @@ public sealed class SymbolResolver
 			// qualified name groups with the match by signature anyway.
 			if ((exact.Count == 0 && relaxed.Count == 0) || !query.Qualified)
 			{
-				activity?.SetTag(ActivityTags.ResolveGeneratedTag, true);
+				activity?.SetTag(ActivityTags.Resolve.GeneratedTag, true);
 				foreach (Project project in solution.Projects)
 				{
 					foreach (ISymbol generated in await GeneratedDeclarations.FindAsync(project, searchName, cancellationToken))
@@ -161,7 +161,7 @@ public sealed class SymbolResolver
 			// because their earlier passes only classified at the exact/relaxed levels.
 			if (exact.Count == 0 && relaxed.Count == 0 && query.Qualified)
 			{
-				activity?.SetTag(ActivityTags.ResolveSuffixTag, true);
+				activity?.SetTag(ActivityTags.Resolve.SuffixTag, true);
 				var suffix = new List<ISymbol>();
 				foreach (Project project in solution.Projects)
 				{
@@ -206,8 +206,8 @@ public sealed class SymbolResolver
 				if (suffix.Count > 0)
 				{
 					IReadOnlyList<ISymbol> narrowed = SymbolSignature.Narrow(suffix, query);
-					activity?.SetTag(ActivityTags.MatchCountTag, narrowed.Count);
-					activity?.SetTag(ActivityTags.MatchLevelTag, nameof(SymbolSignature.SymbolMatchKind.Suffix));
+					activity?.SetTag(ActivityTags.Match.CountTag, narrowed.Count);
+					activity?.SetTag(ActivityTags.Match.LevelTag, nameof(SymbolSignature.SymbolMatchKind.Suffix));
 					return new RankedSymbols(narrowed, SymbolSignature.SymbolMatchKind.Suffix);
 				}
 			}
@@ -215,15 +215,15 @@ public sealed class SymbolResolver
 			if (exact.Count > 0)
 			{
 				IReadOnlyList<ISymbol> narrowed = SymbolSignature.Narrow(exact, query);
-				activity?.SetTag(ActivityTags.MatchCountTag, narrowed.Count);
+				activity?.SetTag(ActivityTags.Match.CountTag, narrowed.Count);
 				return new RankedSymbols(narrowed, SymbolSignature.SymbolMatchKind.Exact);
 			}
 
 			if (relaxed.Count > 0)
 			{
 				IReadOnlyList<ISymbol> narrowed = SymbolSignature.Narrow(relaxed, query);
-				activity?.SetTag(ActivityTags.MatchCountTag, narrowed.Count);
-				activity?.SetTag(ActivityTags.MatchLevelTag, nameof(SymbolSignature.SymbolMatchKind.Relaxed));
+				activity?.SetTag(ActivityTags.Match.CountTag, narrowed.Count);
+				activity?.SetTag(ActivityTags.Match.LevelTag, nameof(SymbolSignature.SymbolMatchKind.Relaxed));
 				return new RankedSymbols(narrowed, SymbolSignature.SymbolMatchKind.Relaxed);
 			}
 
@@ -479,7 +479,7 @@ public sealed class SymbolResolver
 	{
 		using (Activity? activity = RoslynkActivitySource.Instance.StartActivity("resolve_position"))
 		{
-			activity?.SetTag(ActivityTags.FilePathTag, filePath);
+			activity?.SetTag(ActivityTags.File.PathTag, filePath);
 			activity?.SetTag(ActivityTags.LineTag, line);
 			activity?.SetTag(ActivityTags.ColumnTag, column);
 

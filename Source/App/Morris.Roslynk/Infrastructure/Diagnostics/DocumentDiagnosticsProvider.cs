@@ -130,14 +130,14 @@ public sealed class DocumentDiagnosticsProvider
 			tree,
 			CodeActionCatalog.Instance.FixableDiagnosticIds,
 			cancellationToken);
-		activity?.SetTag(ActivityTags.AnalyzerCountTag, analyzers.Length);
+		activity?.SetTag(ActivityTags.Analyzer.CountTag, analyzers.Length);
 		if (analyzers.IsEmpty)
 			return compilerDiagnostics;
 
 		ImmutableArray<Diagnostic> analyzerDiagnostics = await AnalyzerDiagnosticsAsync(
 			project, version, compilation, tree, document, analyzers, activity, cancellationToken);
 
-		activity?.SetTag(ActivityTags.DiagnosticCountTag, compilerDiagnostics.Length + analyzerDiagnostics.Length);
+		activity?.SetTag(ActivityTags.Diagnostic.CountTag, compilerDiagnostics.Length + analyzerDiagnostics.Length);
 		return [.. compilerDiagnostics, .. analyzerDiagnostics];
 	}
 
@@ -167,12 +167,12 @@ public sealed class DocumentDiagnosticsProvider
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{
-			activity?.SetTag(ActivityTags.AnalyzerDegradedTag, "budget");
+			activity?.SetTag(ActivityTags.Analyzer.DegradedTag, "budget");
 			return [];
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
-			activity?.SetTag(ActivityTags.AnalyzerDegradedTag, exception.GetType().Name);
+			activity?.SetTag(ActivityTags.Analyzer.DegradedTag, exception.GetType().Name);
 			return [];
 		}
 	}
