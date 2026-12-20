@@ -230,6 +230,16 @@ public sealed class FindDeadCodeTool
 			}
 		}
 
+		// A type's name need not appear where it is used: a reduced extension call (x.M()) or an extension
+		// block member binds to a member alone. Such a type is live when a member is referenced from
+		// outside the type's own declarations; self-references alone do not keep it alive.
+		if (nonTestReferences == 0 && symbol is INamedTypeSymbol type)
+		{
+			(int memberNonTest, int memberTest) = await CountMemberReferencesFromOutsideAsync(solution, type, testProjects);
+			nonTestReferences += memberNonTest;
+			testReferences += memberTest;
+		}
+
 		if (nonTestReferences > 0)
 			return null;
 
@@ -255,6 +265,48 @@ public sealed class FindDeadCodeTool
 			: $"{head},{confidence},{reason}";
 
 		return new Candidate(project, file, @namespace, containingTypes, leaf);
+	}
+
+	private static async Task<(int NonTest, int Test)> CountMemberReferencesFromOutsideAsync(Solution solution, INamedTypeSymbol type, HashSet<ProjectId> testProjects)
+	{
+		SyntaxReference[] declarations = [.. type.DeclaringSyntaxReferences];
+		int test = 0;
+		foreach (ISymbol member in MembersOf(type))
+		{
+			foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(member, solution))
+			{
+				foreach (ReferenceLocation location in referenced.Locations)
+				{
+					if (location.Location.SourceTree is SyntaxTree tree
+						&& declarations.Any(declaration => declaration.SyntaxTree == tree && declaration.Span.Contains(location.Location.SourceSpan)))
+						continue;
+
+					if (testProjects.Contains(location.Document.Project.Id))
+						test++;
+					else
+						return (1, test);
+				}
+			}
+		}
+
+		return (0, test);
+	}
+
+	private static IEnumerable<ISymbol> MembersOf(INamedTypeSymbol type)
+	{
+		foreach (ISymbol member in type.GetMembers())
+		{
+			if (member is INamedTypeSymbol nested)
+			{
+				// C# 14 extension blocks are nested types whose members are what callers bind to.
+				foreach (ISymbol inner in MembersOf(nested))
+					yield return inner;
+			}
+			else if (!member.IsImplicitlyDeclared)
+			{
+				yield return member;
+			}
+		}
 	}
 
 	private static string NamespaceOf(ISymbol symbol)

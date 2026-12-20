@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `find_dead_code` no longer reports a type whose members are used without naming it, such as a static class reached only through extension calls or C# 14 extension blocks (Fixes #229)
 - Every telemetry tag key is a public constant on `ActivityTags` (multi-part keys nested, e.g. `ActivityTags.Load.DurationTag`), so emitters and dashboards share one vocabulary and no key is spelled twice — `roslynk.diagnostic.count` had two spellings and the compiler-argument-cache reason key was a private constant of `SolutionWorkspace` (Fixes #226)
 
 ## 3.0.0
