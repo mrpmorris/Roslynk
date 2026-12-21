@@ -36,8 +36,9 @@ public sealed class GetSymbolTool
 		headers, then the verbatim declaration before its opening brace or '=>' (a type declared without
 		a body is returned whole, semicolon included).
 		Without source: source=metadata, kind, signature and assembly headers.
-		A partially qualified symbolName resolves when exactly one symbol matches it as a dotted-segment
-		suffix; the result then carries resolvedSymbol=<canonical fully qualified signature>.
+		The result always carries resolvedSymbol=<canonical fully qualified signature>: the symbol
+		symbolName resolved to (a partially qualified name resolves when exactly one symbol matches it
+		as a dotted-segment suffix).
 		""")]
 	[McpServerTool(
 		Name = GetSymbolName,
@@ -91,21 +92,21 @@ public sealed class GetSymbolTool
 			return Failure(SymbolAmbiguity.Ambiguous(symbolName, groups.Select(group => group[0].Symbol)));
 
 		ProjectionSymbol match = groups[0][0];
-		return await DetailLeanAsync(match.Symbol, match.Projection.Solution, solutionDirectory, symbolName, cancellationToken);
+		return await DetailLeanAsync(match.Symbol, match.Projection.Solution, solutionDirectory, cancellationToken);
 	}
 
-	private async Task<string> DetailLeanAsync(ISymbol symbol, Solution solution, string? solutionDirectory, string requestedName, CancellationToken cancellationToken)
+	private async Task<string> DetailLeanAsync(ISymbol symbol, Solution solution, string? solutionDirectory, CancellationToken cancellationToken)
 	{
 		SyntaxReference? reference = symbol.DeclaringSyntaxReferences.FirstOrDefault();
 		if (reference is null)
-			return MetadataLean(symbol, requestedName);
+			return MetadataLean(symbol);
 
 		FileLinePositionSpan span = reference.SyntaxTree.GetDisplaySpan(reference.Span);
 		SourceText text = await reference.SyntaxTree.GetTextAsync(cancellationToken);
 		SyntaxNode node = await reference.GetSyntaxAsync(cancellationToken);
 
 		var builder = new OutlineBuilder();
-		AddResolvedHeader(builder, symbol, requestedName);
+		AddResolvedHeader(builder, symbol);
 		if (ProjectName.Of(solution, reference.SyntaxTree) is string project)
 			builder.Header("project", project);
 		builder.Header("path", SolutionRelativePath.Of(solutionDirectory, span.Path)!);
@@ -116,10 +117,10 @@ public sealed class GetSymbolTool
 		return builder.ToString();
 	}
 
-	private static string MetadataLean(ISymbol symbol, string requestedName)
+	private static string MetadataLean(ISymbol symbol)
 	{
 		var builder = new OutlineBuilder();
-		AddResolvedHeader(builder, symbol, requestedName);
+		AddResolvedHeader(builder, symbol);
 		builder.Header("source", "metadata");
 		builder.Header("kind", SymbolKindText.Of(symbol));
 		builder.Header("signature", symbol.ToDisplayString());
@@ -130,14 +131,13 @@ public sealed class GetSymbolTool
 	}
 
 	/// <summary>
-	/// Echoes the canonical name only when the request reached the symbol as a dotted-segment suffix, so
-	/// a caller who wrote a partial name learns the fully-qualified name it resolved to while every
-	/// fully-qualified request keeps its previous output byte for byte.
+	/// Echoes the canonical name of the symbol the request resolved to, so a caller can pass it back
+	/// verbatim (most useful when the input was a dotted-segment suffix, an overload without parameter
+	/// types, or a relaxed generic name — anything but the canonical form itself).
 	/// </summary>
-	private static void AddResolvedHeader(OutlineBuilder builder, ISymbol symbol, string requestedName)
+	private static void AddResolvedHeader(OutlineBuilder builder, ISymbol symbol)
 	{
-		if (SymbolSignature.ResolvedBySuffix(symbol, requestedName))
-			builder.Header("resolvedSymbol", SymbolResolver.SignatureName(symbol));
+		builder.Header("resolvedSymbol", SymbolResolver.SignatureName(symbol));
 	}
 
 	/// <summary>

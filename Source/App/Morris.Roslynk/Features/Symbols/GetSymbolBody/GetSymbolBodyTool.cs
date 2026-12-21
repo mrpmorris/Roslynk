@@ -47,8 +47,9 @@ public sealed class GetSymbolBodyTool
 
 		Ambiguous names/overloads return candidates. Namespaces/metadata-only symbols: NotSupported.
 		Metadata spellings of source types (Ns.Box`1, N.Outer+Inner) return source.
-		A partially qualified symbolName resolves when exactly one symbol matches it as a dotted-segment
-		suffix; the result then carries resolvedSymbol=<canonical fully qualified signature>.
+		The result always carries resolvedSymbol=<canonical fully qualified signature>: the symbol
+		symbolName resolved to (a partially qualified name resolves when exactly one symbol matches it
+		as a dotted-segment suffix).
 
 		Paging: startItem counts returned lines (including requested leading trivia), not file lines.
 		Past-end startItem returns Invalid with count.
@@ -216,12 +217,12 @@ public sealed class GetSymbolBodyTool
 		{
 			Part selected = parts.Count == 1 ? parts[0] : parts[part - 1];
 			Action<OutlineBuilder> addHeaders = parts.Count == 1
-				? builder => AddLocationHeaders(builder, selected, symbol, requestedName)
+				? builder => AddLocationHeaders(builder, selected, symbol)
 				: builder =>
 				{
 					builder.Header("parts", parts.Count);
 					builder.Header("part", part);
-					AddLocationHeaders(builder, selected, symbol, requestedName);
+					AddLocationHeaders(builder, selected, symbol);
 				};
 			return PagedText(addHeaders, selected.Text, model.Status, startItem, maxSize, budget, failure, countOnly);
 		}
@@ -239,7 +240,7 @@ public sealed class GetSymbolBodyTool
 				model.Status,
 				builder =>
 				{
-					AddResolvedHeader(builder, symbol, requestedName);
+					AddResolvedHeader(builder, symbol);
 					builder.Header("parts", parts.Count);
 				},
 				_ => { },
@@ -254,7 +255,7 @@ public sealed class GetSymbolBodyTool
 		}
 
 		int ceiling = (budget ?? ResponseBudget.Default).MaxChars;
-		return SeveralParts(parts, model.Status, ceiling, symbol, requestedName);
+		return SeveralParts(parts, model.Status, ceiling, symbol);
 	}
 
 	/// <summary>
@@ -280,9 +281,9 @@ public sealed class GetSymbolBodyTool
 		return references.Distinct();
 	}
 
-	private static void AddLocationHeaders(OutlineBuilder builder, Part part, ISymbol symbol, string requestedName)
+	private static void AddLocationHeaders(OutlineBuilder builder, Part part, ISymbol symbol)
 	{
-		AddResolvedHeader(builder, symbol, requestedName);
+		AddResolvedHeader(builder, symbol);
 		if (part.Project is not null)
 			builder.Header("project", part.Project);
 		builder.Header("path", part.Path);
@@ -296,20 +297,17 @@ public sealed class GetSymbolBodyTool
 	}
 
 	/// <summary>
-	/// Echoes the canonical name only when the request reached the symbol as a dotted-segment suffix, so a
-	/// caller who wrote a partial name learns the fully-qualified name it resolved to while every
-	/// fully-qualified request keeps its previous output byte for byte.
+	/// Echoes the canonical name of the symbol the request resolved to, so a caller can pass it back
+	/// verbatim (most useful when the input was a dotted-segment suffix, an overload without parameter
+	/// types, or a relaxed generic name — anything but the canonical form itself).
 	/// </summary>
-	private static void AddResolvedHeader(OutlineBuilder builder, ISymbol symbol, string requestedName)
+	private static void AddResolvedHeader(OutlineBuilder builder, ISymbol symbol)
 	{
-		if (SymbolSignature.ResolvedBySuffix(symbol, requestedName))
-			builder.Header("resolvedSymbol", SymbolResolver.SignatureName(symbol));
+		builder.Header("resolvedSymbol", SymbolResolver.SignatureName(symbol));
 	}
 
-	private static int ResolvedHeaderChars(ISymbol symbol, string requestedName) =>
-		SymbolSignature.ResolvedBySuffix(symbol, requestedName)
-			? ("resolvedSymbol=" + SymbolResolver.SignatureName(symbol) + "\n").Length
-			: 0;
+	private static int ResolvedHeaderChars(ISymbol symbol) =>
+		("resolvedSymbol=" + SymbolResolver.SignatureName(symbol) + "\n").Length;
 
 	/// <summary>
 	/// Renders one text - a single part's, or one selected part's - paged within maxSize and the budget.
@@ -366,11 +364,11 @@ public sealed class GetSymbolBodyTool
 	/// (each part line gaining its lines= count); otherwise it degrades to the whole-or-omitted overview:
 	/// parts shown whole, greedily in declaration order, the rest listed with lines= and omitted=Y.
 	/// </summary>
-	private static string SeveralParts(IReadOnlyList<Part> parts, SolutionStatus status, int ceiling, ISymbol symbol, string requestedName)
+	private static string SeveralParts(IReadOnlyList<Part> parts, SolutionStatus status, int ceiling, ISymbol symbol)
 	{
 		int[] lines = new int[parts.Count];
 		long dumpChars = ("parts=" + parts.Count + "\n").Length
-			+ ResolvedHeaderChars(symbol, requestedName)
+			+ ResolvedHeaderChars(symbol)
 			+ (status == SolutionStatus.Ready ? 0 : ("status=" + status + "\n").Length)
 			+ 1; // the blank line between headers and body
 		for (int index = 0; index < parts.Count; index++)
@@ -382,16 +380,16 @@ public sealed class GetSymbolBodyTool
 		}
 
 		if (dumpChars <= ceiling)
-			return AllParts(parts, status, lines, symbol, requestedName);
+			return AllParts(parts, status, lines, symbol);
 
-		return PartsOverview(parts, status, lines, ceiling, symbol, requestedName);
+		return PartsOverview(parts, status, lines, ceiling, symbol);
 	}
 
 	/// <summary>The complete listing: today's multi-part output with each part line carrying its lines= count.</summary>
-	private static string AllParts(IReadOnlyList<Part> parts, SolutionStatus status, int[] lines, ISymbol symbol, string requestedName)
+	private static string AllParts(IReadOnlyList<Part> parts, SolutionStatus status, int[] lines, ISymbol symbol)
 	{
 		var builder = new OutlineBuilder();
-		AddResolvedHeader(builder, symbol, requestedName);
+		AddResolvedHeader(builder, symbol);
 		builder.Header("parts", parts.Count);
 		builder.Status(status);
 		builder.BeginBody();
@@ -412,14 +410,14 @@ public sealed class GetSymbolBodyTool
 	/// mistaken for a complete text. Greedy (not fair-share) is deliberate: the typical case is a small
 	/// hand-written part beside a large generated one, and greedy hands back the part the caller wrote.
 	/// </summary>
-	private static string PartsOverview(IReadOnlyList<Part> parts, SolutionStatus status, int[] lines, int ceiling, ISymbol symbol, string requestedName)
+	private static string PartsOverview(IReadOnlyList<Part> parts, SolutionStatus status, int[] lines, int ceiling, ISymbol symbol)
 	{
 		// The header block is reserved at its widest (omittedParts=<parts.Count>), so the greedy pass cannot
 		// spend characters the real headers then take back.
 		int headerChars = ("parts=" + parts.Count + "\n").Length
 			+ "truncated=Y\n".Length
 			+ ("omittedParts=" + parts.Count + "\n").Length
-			+ ResolvedHeaderChars(symbol, requestedName)
+			+ ResolvedHeaderChars(symbol)
 			+ (status == SolutionStatus.Ready ? 0 : ("status=" + status + "\n").Length)
 			+ 1; // the blank line between headers and body
 
@@ -445,7 +443,7 @@ public sealed class GetSymbolBodyTool
 		}
 
 		var builder = new OutlineBuilder();
-		AddResolvedHeader(builder, symbol, requestedName);
+		AddResolvedHeader(builder, symbol);
 		builder.Header("parts", parts.Count);
 		if (omittedCount > 0)
 		{

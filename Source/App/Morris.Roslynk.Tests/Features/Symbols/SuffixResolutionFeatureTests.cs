@@ -13,7 +13,7 @@ namespace Morris.Roslynk.Tests.Features.Symbols;
 /// <summary>
 /// Issue #118 acceptance through the published tools: a uniquely-matching partially-qualified name
 /// resolves, get_symbol/get_symbol_body echo the canonical resolvedSymbol, several suffix matches stay
-/// Ambiguous with suffix-only candidates, and a fully-qualified request keeps its previous output.
+/// Ambiguous with suffix-only candidates, and a fully-qualified request echoes the same canonical name.
 /// </summary>
 public class SuffixResolutionFeatureTests : IClassFixture<SuffixResolutionFeatureTests.Fixture>
 {
@@ -56,12 +56,12 @@ public class SuffixResolutionFeatureTests : IClassFixture<SuffixResolutionFeatur
 	}
 
 	[Fact]
-	public async Task WhenAFullyQualifiedNameIsGiven_ThenGetSymbolAddsNoResolvedSymbolHeader()
+	public async Task WhenAFullyQualifiedNameIsGiven_ThenGetSymbolEchoesTheSameResolvedSymbol()
 	{
 		string result = await Subject.Symbols.GetSymbol(Subject.SolutionPath, "Alpha.UIHelper.Grid_CustomizeElement");
 
 		Assert.DoesNotContain("error=", result);
-		Assert.DoesNotContain("resolvedSymbol=", result);
+		Assert.Contains("resolvedSymbol=Alpha.UIHelper.Grid_CustomizeElement(int)\n", result);
 	}
 
 	[Fact]
