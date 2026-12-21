@@ -343,16 +343,6 @@ public static class SymbolSignature
 		return Matches(symbol, fullQuery) || RelaxedMatches(symbol, fullQuery);
 	}
 
-	/// <summary>
-	/// Whether <paramref name="name"/> resolved to the symbol only because its dotted segments are a
-	/// suffix of the symbol's fully-qualified name. Tools use this to echo <c>resolvedSymbol</c> for a
-	/// partially-qualified request without adding that header to every fully-qualified one.
-	/// </summary>
-	internal static bool ResolvedBySuffix(ISymbol symbol, string? name) =>
-		TryParse(name, out SymbolSignatureQuery query)
-		&& Classify(symbol, query) == SymbolMatchKind.None
-		&& SuffixMatches(symbol, query);
-
 	private static bool RelaxedMatches(ISymbol symbol, SymbolSignatureQuery query)
 	{
 		return symbol switch

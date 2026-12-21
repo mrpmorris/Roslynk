@@ -47,7 +47,7 @@ public class GetSymbolBodyPagingTests : IClassFixture<GetSymbolBodyPagingTests.L
 
 		Assert.DoesNotContain("\ntruncated=", result);
 		Assert.DoesNotContain("nextStartItem=", result);
-		Assert.StartsWith("project=LargeTypeLib\n", result);
+		Assert.StartsWith("resolvedSymbol=Repro.Big\nproject=LargeTypeLib\n", result);
 		int bodyStart = result.IndexOf("\n\n", StringComparison.Ordinal) + 2;
 		Assert.Equal(TestSolutions.BigDeclaration + "\n", result[bodyStart..]);
 	}

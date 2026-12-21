@@ -73,8 +73,8 @@ internal static class McpServerRegistration
 			A partially qualified name (a dotted-segment suffix, e.g. UIHelper.Grid) resolves when exactly
 			one symbol's fully-qualified name ends with those whole segments; several suffix matches return
 			Ambiguous. Whole segments only: UIHelper never matches SomeUIHelper. Exact and relaxed full-name
-			matches always win over suffix matches. get_symbol/get_symbol_body echo resolvedSymbol for a
-			suffix-resolved request.
+			matches always win over suffix matches. Every name-resolving tool echoes resolvedSymbol=<the
+			canonical fully qualified signature of the symbol the name resolved to>, to pass back verbatim.
 			Local functions nest under declaring members: Ns.T.M.local.
 
 			## Conditional coverage
