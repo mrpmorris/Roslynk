@@ -36,7 +36,11 @@ public sealed class TrackedRestores
 			List<string> candidates = AssetsFileCandidates(project);
 			string? existing = candidates.Find(File.Exists);
 			foreach (string path in existing is null ? candidates : [existing])
-				stamps[path] = WrittenDuringLoad(path, loadStartedUtc) ? UnknownStamp : FileStamp.Of(path);
+			{
+				// Stamped before the time check, so a file written between the two is never taken as the loaded one.
+				string? stamp = FileStamp.Of(path);
+				stamps[path] = WrittenDuringLoad(path, loadStartedUtc) ? UnknownStamp : stamp;
+			}
 		}
 
 		return new TrackedRestores(stamps);
