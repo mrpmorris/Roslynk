@@ -95,6 +95,16 @@ public sealed class RoslynInstance : IDisposable
 	public void MarkDirty() => DirtyField = true;
 
 	/// <summary>
+	/// Marks the instance dirty when a restore wrote a project's assets file since the load (see
+	/// <see cref="TrackedRestores"/>). Skipped while a load is in flight: the workspace it publishes tracks its own.
+	/// </summary>
+	public void MarkDirtyIfRestored()
+	{
+		if (CurrentModel.Status != SolutionStatus.Building && Workspace?.TrackedRestores.TakeChange() == true)
+			MarkDirty();
+	}
+
+	/// <summary>
 	/// Errors the attached file watcher reported that a reload would not fix, such as an exhausted inotify watch
 	/// limit: while any are listed, changes on disk may not reach the snapshot. Each watcher owns its own, so a
 	/// replacement watcher starts with none.
