@@ -67,6 +67,8 @@ public sealed class InstanceRegistry : IDisposable
 			SolutionKey key = SolutionKey.For(solutionPath);
 			RoslynInstance instance = GetOrCreate(key);
 
+			instance.MarkDirtyIfRestored();
+
 			// BeginRebuild clears the dirty flag immediately, so concurrent or repeat reads queue at most one reload.
 			if (instance.IsDirty && instance.CurrentModel.Solution is not null)
 				instance.BeginRebuild(progress => SolutionWorkspace.LoadAsync(key.FilePath, progress), AttachWatcher);
@@ -96,6 +98,9 @@ public sealed class InstanceRegistry : IDisposable
 			instance.Touch();
 
 			await instance.WaitForInitialLoadAsync(LoadWaitTimeout.Duration, cancellationToken);
+
+			// Restore output is invisible to the watcher too, and only a reload can absorb it.
+			instance.MarkDirtyIfRestored();
 
 			using (RoslynkActivitySource.Instance.StartActivity($"{nameof(RoslynInstance)}.{nameof(RoslynInstance.EnsureRebuiltAsync)}"))
 			{

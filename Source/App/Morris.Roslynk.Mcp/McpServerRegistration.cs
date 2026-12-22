@@ -42,7 +42,7 @@ internal static class McpServerRegistration
 			than read or edit files directly.
 			The watcher folds edits, including yours, unless get_solution_status lists watchDiagnostic= for
 			the solution: then disk edits may not arrive. Never initiate reload_solution; suggest it after
-			branch switches, restore, SDK/build-property changes, or when watchDiagnostic= is listed.
+			branch switches, SDK/build-property changes, or when watchDiagnostic= is listed.
 
 			## Output protocol
 

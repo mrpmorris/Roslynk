@@ -56,20 +56,6 @@ internal static class TestSolutions
 		return path;
 	});
 
-	// Fixtures whose projects carry a PackageReference/FrameworkReference or a netstandard target:
-	// MSBuildWorkspace's design-time build resolves those from obj/project.assets.json, so the fixture
-	// must be restored. A package-free single-TFM fixture loads cleanly without any restore.
-	private static readonly HashSet<string> FixturesNeedingRestore = new(StringComparer.OrdinalIgnoreCase)
-	{
-		"RazorSolution",
-		"RazorInjectSolution",
-		"BindSolution",
-		"RazorMultiProjectSolution",
-		"CodeStyleSolution",
-		"GeneratorSolution",
-		"MultiTargetSolution",
-	};
-
 	private static readonly ConcurrentDictionary<string, Lazy<bool>> SourceRestores = new(StringComparer.OrdinalIgnoreCase);
 
 	// One registry for the whole test process. Committed fixtures are never written to, so every test
@@ -273,8 +259,10 @@ internal static class TestSolutions
 	{
 		string root = FindTestFixturesRoot();
 		string path = Path.Combine([root, .. relativeParts]);
-		if (FixturesNeedingRestore.Contains(relativeParts[0]))
-			EnsureSourceRestored(relativeParts[0], Path.Combine(root, relativeParts[0]), Path.Combine(relativeParts[1..]));
+
+		// Every fixture, even one that loads without assets: a scratch copy restores its source fixture, and a
+		// restore after the shared registry loaded it would reload the solution under other tests.
+		EnsureSourceRestored(relativeParts[0], Path.Combine(root, relativeParts[0]), Path.Combine(relativeParts[1..]));
 
 		return path;
 	}
@@ -496,9 +484,12 @@ internal static class TestSolutions
 		}
 	}
 
-	/// <summary>Builds (Debug) the generator project of a GeneratorSolution scratch copy, as a user would after load.</summary>
+	/// <summary>
+	/// Builds (Debug) the generator project of a GeneratorSolution scratch copy, as a user would after load. Without a
+	/// restore: the copy's cloned assets file differs from a fresh one, and rewriting it would reload the solution.
+	/// </summary>
 	public static void BuildScratchGenerator(string solutionPath) =>
-		Build(Path.Combine(Path.GetDirectoryName(solutionPath)!, "GeneratorLib", "GeneratorLib.csproj"));
+		RunDotnet("build --no-restore", Path.Combine(Path.GetDirectoryName(solutionPath)!, "GeneratorLib", "GeneratorLib.csproj"));
 
 	/// <summary>A scratch copy of a fixture, restored and not built, at <paramref name="solutionFile"/> within it.</summary>
 	public static string CreateScratchFixture(string fixtureName, string solutionFile) => CreateScratch(fixtureName, solutionFile);

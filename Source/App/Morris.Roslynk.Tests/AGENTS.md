@@ -42,11 +42,10 @@ or that asserts instance state, gets its own registry and its own scratch copy.
    copies its restore output into each scratch copy — the files restore writes to the top of an `obj`
    folder, with the fixture's absolute path rewritten to the copy's — so a copy has an assets file
    without spawning `dotnet restore`. A copy that a test builds re-restores, because the copied
-   `project.nuget.cache` carries the old paths and NuGet treats it as stale. `Prepare` still restores
-   only `Simple`, `Broken`, `References`, `Access`, `Dispose`, `Expression`, `LocalFunction`,
-   `Conditional`, `LargeType` and `Cshtml` load without `obj/`; `Razor`, `RazorInject`, `Bind`,
-   `RazorMultiProject`, `CodeStyle`, `Generator` and `MultiTarget` need NuGet assets. `TestSolutions`
-   owns the `FixturesNeedingRestore` allowlist; do not add a per-copy restore anywhere.
+   `project.nuget.cache` carries the old paths and NuGet treats it as stale. `Prepare` restores
+   every committed fixture before its first load, including those that load without `obj/`: a restore
+   after the load reloads the solution (WSP-17), which would swap the shared snapshot under other
+   tests. Do not add a per-copy restore anywhere.
 6. **Do not change xUnit parallelism.** The default (one thread per core) is fastest; 8 and 32
    threads both measured ~20% slower, and higher counts make the analyzer budget flaky.
 7. **Do not merge fixtures into one solution.** A shared registry already loads each fixture once;
