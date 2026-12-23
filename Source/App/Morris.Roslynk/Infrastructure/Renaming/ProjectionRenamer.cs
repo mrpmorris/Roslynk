@@ -21,7 +21,7 @@ public static class ProjectionRenamer
 	/// <summary>
 	/// Returns the base solution with every target renamed to <paramref name="newName"/>.
 	/// Throws <see cref="RazorMappingException"/> when a Razor-generated change cannot be mapped and verified,
-	/// and <see cref="RenameConflictException"/> when the unioned edits overlap; nothing is applied in either case.
+	/// and <see cref="RenameConflictException"/> when the unioned edits conflict or overlap; nothing is applied in either case.
 	/// </summary>
 	public static async Task<Solution> RenameAsync(
 		Solution baseSolution,
@@ -54,7 +54,12 @@ public static class ProjectionRenamer
 					}
 
 					foreach (TextChange change in await renamedDocument.GetTextChangesAsync(originalDocument, cancellationToken))
+					{
+						if (perSpan.TryGetValue(change.Span, out TextChange existing) && !string.Equals(existing.NewText, change.NewText, StringComparison.Ordinal))
+							throw new RenameConflictException(path, $"The rename produced conflicting edits at the same location in '{path}'; nothing was applied.");
+
 						perSpan[change.Span] = change;
+					}
 				}
 			}
 		}
@@ -165,7 +170,7 @@ public static class ProjectionRenamer
 }
 
 /// <summary>
-/// Thrown when unioned rename edits for one file overlap and cannot be applied together.
+/// Thrown when unioned rename edits for one file conflict or overlap and cannot be applied together.
 /// </summary>
 public sealed class RenameConflictException : Exception
 {

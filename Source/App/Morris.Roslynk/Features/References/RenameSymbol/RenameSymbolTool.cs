@@ -44,7 +44,8 @@ public sealed class RenameSymbolTool
 		Additional header: resolvedSymbol (pre-rename name).
 		symbolName accepts a uniquely-matching dotted-segment suffix.
 		Errors: Invalid for invalid identifiers; Ambiguous with match candidates or fuzzy suggestions
-		when no match; Stale naming the target changed on disk/in the model since computation.
+		when no match; Conflict when projections need different or overlapping edits in one file;
+		Stale naming the target changed on disk/in the model since computation.
 		Intervening edits to other files are preserved.
 		""")]
 	[McpServerTool(
