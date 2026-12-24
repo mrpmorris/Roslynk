@@ -14,6 +14,7 @@ Hosting layer of the Roslynk MCP host: it binds Kestrel to loopback only, loads 
 - (DaemonHandshake.cs - EnsureRunningAsync) — the version handshake; (DaemonHandshake.cs - IDaemonControl) abstracts the daemon operations (production implementation: (HttpDaemonControl.cs - HttpDaemonControl)); (DaemonHandshake.cs - DaemonHandshakeOptions) carries port, expected version and budgets; outcomes (DaemonHandshake.cs - DaemonShutdownRequest) and (DaemonHandshake.cs - DaemonRestartRequest).
 - (DaemonLauncher.cs - EnsureRunningAsync) — ensures the daemon runs, spawning it detached when needed; (DaemonLauncher.cs - LogFilePath) is the daemon's log file.
 - (StdioBridge.cs - RunAsync) — the `stdio` entry point.
+- (DaemonRecovery.cs - SendAsync) — sends a bridge request, starting the daemon again when it has stopped.
 - (IdleEvictionService.cs - IdleEvictionService) — `BackgroundService` sweeping idle solutions.
 - (McpBodyValidation.cs - UseMcpBodyValidation) — adds the JSON diagnosis middleware; (McpBodyValidation.cs - McpPath) is the only inspected route (`/`).
 
@@ -29,6 +30,7 @@ Hosting layer of the Roslynk MCP host: it binds Kestrel to loopback only, loads 
 - **HST-8**: The `stdio` bridge is only a doorbell and a pipe: it proxies `tools/list` and `tools/call` to the daemon through an MCP client over Streamable HTTP, reuses the daemon's `ServerInfo` and `ServerInstructions` verbatim, and registers no logging providers so nothing but JSON-RPC ever reaches stdout; the daemon-side session is disposed on exit so the daemon releases the session's solution ref-counts (StdioBridge.cs - RunAsync).
 - **HST-9**: Idle eviction is disabled entirely when the idle window is zero or less; otherwise a `PeriodicTimer` fires every `EffectiveEvictionCheckInterval` and the decision to close a solution is made by `InstanceRegistry.EvictIdle`, not by this service (IdleEvictionService.cs - ExecuteAsync).
 - **HST-10**: The body-validation middleware inspects only POSTs to `McpPath` with a non-whitespace body; the body is buffered with `EnableBuffering` and rewound on every path (including a parse failure) so the transport reads it unchanged, and is parsed once as raw UTF-8 with `Utf8JsonReader` (`isFinalBlock: true`, no decoded string or document tree); a `JsonException` is answered with HTTP 400 and JSON-RPC `-32700` carrying the line, the absolute byte offset and a hint, replacing the transport's generic rejection (McpBodyValidation.cs - ValidateMcpBodyAsync, ReadBodyAsync, WriteParseErrorAsync, McpPath).
+- **HST-11**: A bridge outlives its daemon: when a request's connection is refused, the bridge runs the handshake of HST-4 again and repeats the request once. Only a refused connection is repeated, because the request never reached a daemon and so cannot apply a write twice; a connection that drops part-way fails that request and the next one recovers. One bridge's concurrent requests recover one at a time, and a daemon that cannot be started again is reported to the client as an `McpException` with the reason (DaemonRecovery.cs - SendAsync, RecoverAsync).
 
 ## Side Effects
 
