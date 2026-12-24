@@ -30,6 +30,10 @@ public static class StdioBridge
 		// session's solution ref-counts and idle eviction can reclaim the workspaces.
 		await using McpClient daemon = await McpClient.CreateAsync(transport);
 
+		// The daemon can stop while this bridge lives on: a crash, a restart, or on Linux the end of the
+		// client session whose systemd scope it was started in.
+		var recovery = new DaemonRecovery(token => DaemonLauncher.EnsureRunningAsync(port, token));
+
 		// An empty builder registers no logging providers: nothing may write to stdout but JSON-RPC.
 		HostApplicationBuilder builder = Host.CreateEmptyApplicationBuilder(settings: null);
 		builder.Services
@@ -40,11 +44,14 @@ public static class StdioBridge
 			})
 			.WithStdioServerTransport()
 			.WithListToolsHandler(async (context, cancellationToken) =>
-				await daemon.ListToolsAsync(context.Params ?? new ListToolsRequestParams(), cancellationToken))
+				await recovery.SendAsync(
+					token => daemon.ListToolsAsync(context.Params ?? new ListToolsRequestParams(), token),
+					cancellationToken))
 			.WithCallToolHandler(async (context, cancellationToken) =>
-				await daemon.CallToolAsync(
-					context.Params ?? throw new McpException("tools/call requires parameters."),
-					cancellationToken));
+			{
+				CallToolRequestParams request = context.Params ?? throw new McpException("tools/call requires parameters.");
+				return await recovery.SendAsync(token => daemon.CallToolAsync(request, token), cancellationToken);
+			});
 
 		using IHost host = builder.Build();
 		await host.RunAsync();
