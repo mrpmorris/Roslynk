@@ -87,7 +87,22 @@ To attach to an already-running daemon instead of spawning one:
 agy mcp add roslynk http://localhost:6502
 ```
 
-### Manual `mcp.json` (VS Code, Cursor, Windsurf, and others)
+### Grok Build (formerly Cursor)
+
+This repository is a [Grok Build Plugin](https://cursor.com/docs/plugins): it ships
+[`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json), [`mcp.json`](mcp.json),
+[`skills/roslynk`](skills/roslynk), [`rules/prefer-roslynk.mdc`](rules/prefer-roslynk.mdc),
+and [`commands/open-solution.md`](commands/open-solution.md).
+
+> **Note:** the on-disk folder name remains `.cursor-plugin` — that is still the Grok Build
+> plugin manifest path after the Cursor → Grok Build rename.
+
+Once listed in the [Grok Build Marketplace](https://cursor.com/marketplace), install from
+**Customize** in the app. Until then, copy or sync this repo into
+`~/.cursor/plugins/local/roslynk` (editor / desktop) and reload the window, or use the
+manual `mcp.json` entry below.
+
+### Manual `mcp.json` (VS Code, Grok Build / Cursor, Windsurf, and others)
 
 Add the following entry to your MCP configuration file (e.g. `.vscode/mcp.json`,
 `~/.cursor/mcp.json`, or your AI tool's equivalent):
@@ -183,6 +198,20 @@ Connecting the MCP server is only half the job. Left to its own habits an agent 
 for call sites, read whole files to find a member, and run `dotnet build` to check for errors — all
 slower and less correct than the equivalent Roslynk call. Teach it the tools once and it stops.
 
+### Grok Build: install the skill / plugin
+
+Prefer the Grok Build Plugin (see [Grok Build (formerly Cursor)](#grok-build-formerly-cursor)
+above): installing the plugin loads the MCP server, skill, rule, and `/open-solution` command
+together. If you only want the skill file:
+
+```bash
+# user-wide (all projects)
+cp -r skills/roslynk ~/.cursor/skills/
+
+# or per-project
+cp -r skills/roslynk .cursor/skills/
+```
+
 ### Claude Code: install the skill
 
 This repo ships a ready-made skill in [`skills/roslynk`](skills/roslynk). Copy it into your skills
@@ -228,7 +257,7 @@ The skill directory is watched, so a fresh copy is picked up without restarting 
 ### Everything else: example system prompt for LLMs
 
 > [!IMPORTANT]
-> **⚡ Pro Tip:** Add this system prompt to your `AGENTS.md` / `CLAUDE.md`, Cursor Rules, Windsurf
+> **⚡ Pro Tip:** Add this system prompt to your `AGENTS.md` / `CLAUDE.md`, Grok Build / Cursor rules, Windsurf
 > rules, or any AI agent configuration file. It dramatically improves how often and how well your
 > LLM reaches for Roslynk instead of grepping, reading files, or rebuilding the solution.
 
