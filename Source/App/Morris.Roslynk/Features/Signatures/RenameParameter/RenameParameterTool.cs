@@ -53,7 +53,7 @@ public sealed class RenameParameterTool
 		- Ambiguous symbolName: overload candidates; no match gives fuzzy suggestions.
 		- NotFound: absent parameterName; lists parameters.
 		- Conflict: newName clashes with a parameter, local, local function, lambda/query variable or
-		  type parameter in a renamed declaration.
+		  type parameter in a renamed declaration, or projections need different or overlapping edits.
 		- NotSupported: unsupported target kind, positional record parameter, metadata-only or
 		  generated-only target (names generator).
 		""")]
