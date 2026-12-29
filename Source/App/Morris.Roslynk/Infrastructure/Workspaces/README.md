@@ -15,6 +15,7 @@ Loads a solution into a Roslyn workspace as fast as possible: an MSBuild design-
 - `GeneratedSource` — source-generated location helpers: `IsGenerated`, `GeneratorOf`, `MarkPath`, `IsGeneratedOnly`, `GeneratedOnlyMessage` (GeneratedSource.cs - GeneratedSource)
 - Internal load machinery: `CompilerArgumentCache` (with `CachedLoad`, `CachedProject`, `StableHash`), `CompilerArgumentCapture` (with `CapturedLoad`, `CapturedArguments`), `CompilerCommandLineLoad`, `BuildInputs`, `ProjectFacts`, `RestoreLogs` (CompilerArgumentCache.cs - CompilerArgumentCache; CompilerArgumentCapture.cs - CompilerArgumentCapture)
 - `ShadowCopyingAnalyzerAssemblyLoader` (internal) — shadow-copying `IAnalyzerAssemblyLoader` (ShadowCopyingAnalyzerAssemblyLoader.cs - ShadowCopyingAnalyzerAssemblyLoader)
+- `TrackedRestores` — the restore output a load used, compared on use (TrackedRestores.cs - TrackedRestores)
 - `TrackedAnalyzers` / `TrackedAnalyzer` / `FileStamp` — analyzer DLLs kept fresh after load (TrackedAnalyzers.cs - TrackedAnalyzers)
 
 ## Invariants
@@ -30,6 +31,7 @@ Loads a solution into a Roslyn workspace as fast as possible: an MSBuild design-
 10. **WSP-10** — A symbol whose defining part is declared only in source-generated documents (`GeneratedSource.IsGeneratedOnly`, partial definitions resolved first) is generated-only; which write tools refuse it, and why, is [SP-8](../../../../../docs/specs/points.md). Razor `.g.cs` model documents are ordinary model documents, not source-generated ones, and are not marked. (GeneratedSource.cs - IsGeneratedOnly; GeneratedSource.cs - DefinitionOf)
 11. **WSP-11** — The design-time build's binary log is written to a Roslynk-owned capture folder and deleted when the load finishes, or swept later if that fails (it can hold environment values); incomplete capture records refuse to cache rather than cache partial data, and `Microsoft.Build` types are touched only in methods that run after `MsBuildRegistrar` registration. (CompilerArgumentCapture.cs - CompilerArgumentCapture; CompilerArgumentCapture.cs - Read)
 12. **WSP-12** — Generated locations are recognized structurally: a `SourceGeneratedDocument`'s generator name is the folder above its hint name, and outline output marks such files with `generated=Y`/`generator=` headers following the shared outline protocol ([OUT-1](../Outlines/README.md)). (GeneratedSource.cs - GeneratorOf; GeneratedSource.cs - AppendHeaders)
+17. **WSP-17** — Each project's `project.assets.json`, or its absence, is recorded at load and compared by file stamp on use, since obj is invisible to the watcher ([WAT-1](../Watching/README.md)). A new or rewritten file marks the instance dirty once and the same call reloads ([LIF-10](../Lifecycle/README.md)); a deleted one does not. A file written while the solution was loading counts as changed. The file is looked for in the folders above the intermediate assembly and in `obj` beside the project; one placed elsewhere is picked up only by a reload. (TrackedRestores.cs - Of; TrackedRestores.cs - TakeChange; RoslynInstance.cs - MarkDirtyIfRestored)
 
 ## Side Effects
 13. **WSP-13** — `LoadAsync` runs MSBuild design-time builds (in MSBuildWorkspace's out-of-process build host), reads `project.assets.json` restore logs, writes and deletes binary-log capture folders, and requests compilations while augmenting Razor, which runs source generators. (SolutionWorkspace.cs - LoadAsync)
@@ -39,4 +41,4 @@ Loads a solution into a Roslyn workspace as fast as possible: an MSBuild design-
 
 ## Verification
 - See [R-1](../../../../../docs/specs/README.md).
-- Cache/store equivalence and tracked-analyzer refresh are covered by `Source/App/Morris.Roslynk.Tests/Infrastructure/Workspaces`.
+- Cache/store equivalence, tracked-analyzer refresh and restore tracking are covered by `Source/App/Morris.Roslynk.Tests/Infrastructure/Workspaces`.

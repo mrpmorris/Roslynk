@@ -48,6 +48,9 @@ public sealed class SolutionWorkspace : IDisposable
 	/// </summary>
 	public TrackedAnalyzers TrackedAnalyzers { get; }
 
+	/// <summary>The restore output the load used, checked on use so that a later restore reloads the solution.</summary>
+	public TrackedRestores TrackedRestores { get; }
+
 	/// <summary>
 	/// Whether the solution was rebuilt from compiler arguments an earlier load captured (<see cref="CompilerArgumentCache"/>)
 	/// rather than loaded through MSBuild.
@@ -63,6 +66,7 @@ public sealed class SolutionWorkspace : IDisposable
 		IReadOnlyList<string> loadDiagnostics,
 		IReadOnlyList<string> loadWarnings,
 		TrackedAnalyzers trackedAnalyzers,
+		TrackedRestores trackedRestores,
 		RazorGenerationState razor)
 	{
 		Workspace = workspace;
@@ -70,6 +74,7 @@ public sealed class SolutionWorkspace : IDisposable
 		FixedLoadDiagnostics = loadDiagnostics;
 		FixedLoadWarnings = loadWarnings;
 		TrackedAnalyzers = trackedAnalyzers;
+		TrackedRestores = trackedRestores;
 		Razor = razor;
 	}
 
@@ -88,6 +93,7 @@ public sealed class SolutionWorkspace : IDisposable
 		if (solutionPath is null)
 			throw new ArgumentNullException(nameof(solutionPath));
 
+		DateTime startedUtc = DateTime.UtcNow;
 		var loadDiagnostics = new ConcurrentBag<string>();
 		var workspaceFailures = new ConcurrentBag<WorkspaceDiagnostic>();
 
@@ -116,7 +122,7 @@ public sealed class SolutionWorkspace : IDisposable
 					loadDiagnostics.Add(diagnostic);
 
 				loadActivity?.SetTag(ActivityTags.ProjectCountTag, cached.Solution.Projects.Count());
-				return await CompleteAsync(cachedWorkspace, cached.Solution, solutionPath, loadDiagnostics, cached.LoadWarnings, loadedFromCache: true, cancellationToken);
+				return await CompleteAsync(cachedWorkspace, cached.Solution, solutionPath, loadDiagnostics, cached.LoadWarnings, startedUtc, loadedFromCache: true, cancellationToken);
 			}
 
 			cachedWorkspace.Dispose();
@@ -206,7 +212,7 @@ public sealed class SolutionWorkspace : IDisposable
 				}
 
 				loadActivity?.SetTag(ActivityTags.ProjectCountTag, solution.Projects.Count());
-				return await CompleteAsync(workspace, solution, solutionPath, loadDiagnostics, loadWarnings, loadedFromCache: false, cancellationToken);
+				return await CompleteAsync(workspace, solution, solutionPath, loadDiagnostics, loadWarnings, startedUtc, loadedFromCache: false, cancellationToken);
 			}
 		}
 	}
@@ -221,6 +227,7 @@ public sealed class SolutionWorkspace : IDisposable
 		string solutionPath,
 		ConcurrentBag<string> loadDiagnostics,
 		IReadOnlyList<string> loadWarnings,
+		DateTime startedUtc,
 		bool loadedFromCache,
 		CancellationToken cancellationToken)
 	{
@@ -242,7 +249,8 @@ public sealed class SolutionWorkspace : IDisposable
 			solution = await RazorDocumentGenerator.AugmentAsync(solution, razor, cancellationToken);
 		}
 
-		return new SolutionWorkspace(workspace, solution, loadDiagnostics.ToArray(), loadWarnings, trackedAnalyzers, razor)
+		var trackedRestores = TrackedRestores.Of(solution, startedUtc);
+		return new SolutionWorkspace(workspace, solution, loadDiagnostics.ToArray(), loadWarnings, trackedAnalyzers, trackedRestores, razor)
 		{
 			LoadedFromCache = loadedFromCache,
 		};

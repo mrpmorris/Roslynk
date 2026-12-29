@@ -65,7 +65,7 @@ Contracts: [Writing](Source/App/Morris.Roslynk/Infrastructure/Writing/README.md)
 
 ## File watching and freshness
 
-Contracts: [Watching](Source/App/Morris.Roslynk/Infrastructure/Watching/README.md) (WAT-1…); tracked analyzer DLLs are WSP-6 in [Workspaces](Source/App/Morris.Roslynk/Infrastructure/Workspaces/README.md).
+Contracts: [Watching](Source/App/Morris.Roslynk/Infrastructure/Watching/README.md) (WAT-1…); tracked analyzer DLLs are WSP-6 and tracked restore output WSP-17 in [Workspaces](Source/App/Morris.Roslynk/Infrastructure/Workspaces/README.md).
 
 - Treat unusual item conditions, exclusions and nested projects carefully: default-glob detection is a text heuristic (WAT-7).
 - For concurrency work, test intervening edits and rebuilds explicitly.

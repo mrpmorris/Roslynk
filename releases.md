@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A solution opened before `dotnet restore` reloads on the next call after the restore, instead of reporting missing references until `reload_solution` (Fixes #233)
 - `rename_symbol` and `rename_parameter` report different edits to the same span of a C# file as `error=Conflict` instead of silently applying the last one (Fixes #216)
 - A `stdio` bridge starts the daemon again when it has stopped, instead of failing every later call (Fixes #236)
 - `find_dead_code` no longer reports a type whose members are used without naming it, such as a static class reached only through extension calls or C# 14 extension blocks (Fixes #229)
