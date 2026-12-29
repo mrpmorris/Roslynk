@@ -58,7 +58,7 @@ public class TrackedRestoresTests : MutatingTestBase
 
 		// The build put the file back after it had resolved the references, so only a second load can have them.
 		Assert.False(File.Exists(PendingAssetsFile(solutionPath)));
-		await AssertTheNextCallReturnsTheReferencesAndTheOneAfterDoesNotReloadAsync(instance, solutionPath);
+		await AssertTheNextCallReturnsTheReferencesAndTheOneAfterDoesNotReloadAsync(instance, solutionPath, expectReload: false);
 	}
 
 	[Fact]
@@ -71,9 +71,10 @@ public class TrackedRestoresTests : MutatingTestBase
 
 		File.Move(AssetsFile(solutionPath), PendingAssetsFile(solutionPath));
 		File.WriteAllText(AssetsFile(solutionPath), UnusableAssets);
+		Solution loaded = instance.CurrentSolution;
 		await Registry.GetOrBeginAsync(solutionPath);
 		Assert.False(File.Exists(PendingAssetsFile(solutionPath)));
-		Assert.NotEmpty(await MissingFrameworkErrorsAsync(instance));
+		Assert.NotSame(loaded, instance.CurrentSolution);
 
 		await AssertTheNextCallReturnsTheReferencesAndTheOneAfterDoesNotReloadAsync(instance, solutionPath);
 	}
@@ -165,7 +166,8 @@ public class TrackedRestoresTests : MutatingTestBase
 		};
 	}
 
-	/// <summary>What a load cannot read references from, standing in for a restore that is superseded.</summary>
+	/// <summary>A rewritten assets file standing in for a restore that changed it. Framework references still
+	/// resolve from it (they come from the targeting packs), but its stamp differs, so a reload picks it up.</summary>
 	private const string UnusableAssets = "{}";
 
 	private static string AssetsFile(string solutionPath) =>
@@ -191,12 +193,17 @@ public class TrackedRestoresTests : MutatingTestBase
 			</Project>
 			""");
 
-	private async Task AssertTheNextCallReturnsTheReferencesAndTheOneAfterDoesNotReloadAsync(RoslynInstance instance, string solutionPath)
+	private async Task AssertTheNextCallReturnsTheReferencesAndTheOneAfterDoesNotReloadAsync(RoslynInstance instance, string solutionPath, bool expectReload = true)
 	{
+		Solution before = instance.CurrentSolution;
 		Assert.Same(instance, await Registry.GetOrBeginAsync(solutionPath));
 		Assert.Empty(await MissingFrameworkErrorsAsync(instance));
 
 		Solution reloaded = instance.CurrentSolution;
+		if (expectReload)
+			Assert.NotSame(before, reloaded);
+		else
+			Assert.Same(before, reloaded);
 		await Registry.GetOrBeginAsync(solutionPath);
 		Assert.Same(reloaded, instance.CurrentSolution);
 	}
