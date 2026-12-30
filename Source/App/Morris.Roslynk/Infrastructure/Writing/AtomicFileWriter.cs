@@ -23,7 +23,7 @@ public static class AtomicFileWriter
 
 	// File paths are compared with the filesystem's convention: case-insensitive on Windows and
 	// macOS, case-sensitive elsewhere.
-	private static readonly StringComparer PathComparer =
+	internal static StringComparer PathComparer { get; } =
 		OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
 			? StringComparer.OrdinalIgnoreCase
 			: StringComparer.Ordinal;

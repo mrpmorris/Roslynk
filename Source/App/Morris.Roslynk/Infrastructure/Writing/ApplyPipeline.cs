@@ -98,7 +98,7 @@ public sealed class ApplyPipeline
 	public static IReadOnlyList<string> GetChangedFilePaths(Solution current, Solution updated)
 	{
 		var paths = new List<string>();
-		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var seen = new HashSet<string>(AtomicFileWriter.PathComparer);
 		foreach (ProjectChanges projectChanges in updated.GetChanges(current).GetProjectChanges())
 		{
 			foreach (DocumentId documentId in projectChanges.GetChangedDocuments())
@@ -126,7 +126,7 @@ public sealed class ApplyPipeline
 	private static async Task<IReadOnlyList<PendingWrite>> BuildWritesAsync(Solution current, Solution updated, CancellationToken cancellationToken)
 	{
 		var writes = new List<PendingWrite>();
-		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var seen = new HashSet<string>(AtomicFileWriter.PathComparer);
 		foreach (ProjectChanges projectChanges in updated.GetChanges(current).GetProjectChanges())
 		{
 			foreach (DocumentId documentId in projectChanges.GetChangedDocuments())
