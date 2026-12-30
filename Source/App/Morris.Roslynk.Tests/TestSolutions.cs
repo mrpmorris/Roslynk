@@ -339,7 +339,8 @@ internal static class TestSolutions
 
 	private static void RunDotnet(string verb, string path)
 	{
-		var startInfo = new ProcessStartInfo("dotnet", $"{verb} \"{path}\"")
+		// A build server left running inherits the redirected pipes, so reading them would not end until it exited.
+		var startInfo = new ProcessStartInfo("dotnet", $"{verb} \"{path}\" --disable-build-servers")
 		{
 			RedirectStandardOutput = true,
 			RedirectStandardError = true,
