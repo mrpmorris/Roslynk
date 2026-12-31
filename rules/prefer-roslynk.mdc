@@ -1,0 +1,13 @@
+---
+description: Prefer Roslynk MCP for semantic C# / Razor work instead of grep or dotnet build
+globs: "**/*.{cs,razor,cshtml,sln,slnx}"
+alwaysApply: false
+---
+
+When Roslynk MCP tools are available and a solution is (or can be) open:
+
+- Prefer Roslynk for diagnostics, navigation, find-references, renames, and code actions.
+- Do not use `grep`/broad file reads to find symbols or call sites when Roslynk can answer.
+- Do not run `dotnet build` only to check compile errors — use `get_diagnostics`.
+- Open the solution first with `open_solution` (absolute `.sln`/`.slnx` path) and keep using that `solutionId`.
+- Do not call `reload_solution` unless the user asks or a `watchDiagnostic=` says the watcher failed.
