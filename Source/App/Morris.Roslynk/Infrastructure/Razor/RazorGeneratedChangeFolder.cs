@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Morris.Roslynk.Infrastructure.Results;
+using Morris.Roslynk.Infrastructure.Writing;
 
 namespace Morris.Roslynk.Infrastructure.Razor;
 
@@ -41,8 +42,8 @@ public static class RazorGeneratedChangeFolder
 	/// </summary>
 	public static async Task<Solution> FoldAsync(Solution original, Solution updated, CancellationToken cancellationToken = default)
 	{
-		var razorChangesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(StringComparer.OrdinalIgnoreCase);
-		var foldedGeneratedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var razorChangesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(AtomicFileWriter.PathComparer);
+		var foldedGeneratedPaths = new HashSet<string>(AtomicFileWriter.PathComparer);
 
 		foreach (ProjectChanges projectChanges in updated.GetChanges(original).GetProjectChanges())
 		{
@@ -146,7 +147,7 @@ public static class RazorGeneratedChangeFolder
 				$"The change edits generated code outside the C# copied from the Razor source (for example a using or member added to the generated class), so it cannot be applied to the .razor/.cshtml file; nothing was applied.");
 		}
 
-		var razorTexts = new Dictionary<string, SourceText?>(StringComparer.OrdinalIgnoreCase);
+		var razorTexts = new Dictionary<string, SourceText?>(AtomicFileWriter.PathComparer);
 		var mapped = new List<(string RazorPath, TextChange Change)>();
 		var generatedChanges = new List<TextChange>();
 		for (int index = 0; index < beforeRegions.Count; index++)

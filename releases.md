@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `ApplyPipeline` deduplicates physical paths with the same case policy as `AtomicFileWriter` (ordinal on Linux, case-insensitive on Windows and macOS), so edits to paths that differ only by case are not silently dropped on Linux (Fixes #213)
+- Path grouping for writes and rename/fold operations uses the same case policy as `AtomicFileWriter` (ordinal on Linux, case-insensitive on Windows and macOS), so edits to paths that differ only by case are not combined or dropped on Linux (`ApplyPipeline`, `ProjectionRenamer`, `RazorGeneratedChangeFolder`; Fixes #213)
 
 ## 3.1.0
 
