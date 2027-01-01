@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Rename;
 using Microsoft.CodeAnalysis.Text;
 using Morris.Roslynk.Infrastructure.Razor;
+using Morris.Roslynk.Infrastructure.Writing;
 
 namespace Morris.Roslynk.Infrastructure.Renaming;
 
@@ -32,7 +33,7 @@ public static class ProjectionRenamer
 		// Rename in each projection — each rewrites only its own active branch, semantically — then union the
 		// per-file text changes (deduped by span), so a symbol used in both #if and #else branches, or across
 		// target frameworks, is rewritten everywhere rather than leaving the inactive branch stale.
-		var changesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(StringComparer.OrdinalIgnoreCase);
+		var changesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(AtomicFileWriter.PathComparer);
 		foreach (RenameTarget target in targets)
 		{
 			Solution projectionSolution = target.ProjectionSolution;
@@ -122,7 +123,7 @@ public static class ProjectionRenamer
 		Solution baseSolution,
 		Dictionary<string, Dictionary<TextSpan, TextChange>> changesByPath)
 	{
-		var razorChangesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(StringComparer.OrdinalIgnoreCase);
+		var razorChangesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(AtomicFileWriter.PathComparer);
 
 		async Task<SourceText?> RazorTextFor(string razorPath)
 		{
