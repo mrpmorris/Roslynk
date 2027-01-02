@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A daemon that loses the race for the port to another Roslynk daemon exits cleanly instead of crashing with an unhandled exception (Fixes #222)
+
 ## 3.1.0
 
 - A solution opened before `dotnet restore` reloads on the next call after the restore, instead of reporting missing references until `reload_solution` (Fixes #233)

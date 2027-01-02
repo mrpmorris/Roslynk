@@ -72,7 +72,7 @@ public static class DaemonLauncher
 			};
 		}
 
-		// If two bridges race, the loser's daemon fails to bind the port and exits; both bridges
+		// If two bridges race, the loser's daemon finds the port taken and exits (DaemonRunner); both bridges
 		// then connect to the winner, so the race is benign.
 		Process.Start(startInfo);
 	}

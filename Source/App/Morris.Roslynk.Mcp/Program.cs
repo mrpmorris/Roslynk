@@ -55,4 +55,8 @@ app.UseMcpBodyValidation();
 app.MapMcp();
 app.MapDaemonEndpoints();
 
-app.Run();
+// Bridges that start together race to launch the daemon; the ones that lose the port must exit cleanly.
+Environment.ExitCode = await DaemonRunner.RunAsync(
+	app,
+	settings.EffectivePort,
+	new HttpDaemonControl(() => throw new NotSupportedException("The daemon does not start other daemons.")));

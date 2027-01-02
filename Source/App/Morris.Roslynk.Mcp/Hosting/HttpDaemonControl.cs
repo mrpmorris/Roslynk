@@ -53,8 +53,9 @@ public sealed class HttpDaemonControl : IDaemonControl
 			string version = (await response.Content.ReadAsStringAsync(linked.Token).ConfigureAwait(false)).Trim();
 			return version.Length == 0 ? null : version;
 		}
-		catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+		catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or InvalidOperationException)
 		{
+			// InvalidOperationException: something other than a daemon answered with a charset .NET cannot decode.
 			// Cancellation of the caller's own token must still propagate.
 			cancellationToken.ThrowIfCancellationRequested();
 			return null;
