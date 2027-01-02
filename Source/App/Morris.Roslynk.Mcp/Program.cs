@@ -59,5 +59,4 @@ app.MapDaemonEndpoints();
 Environment.ExitCode = await DaemonRunner.RunAsync(
 	app,
 	settings.EffectivePort,
-	new HttpDaemonControl(() => throw new NotSupportedException("The daemon does not start other daemons.")),
-	Console.Out);
+	new HttpDaemonControl(() => throw new NotSupportedException("The daemon does not start other daemons.")));

@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.Versioning;
+using System.ServiceProcess;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,19 +17,24 @@ public class DaemonRunnerTests
 	private const string Version = "2.1.0";
 	private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
+	// Longer than Timeout, so a test that passes cannot have waited for the window to expire.
+	private static readonly TimeSpan EndlessWindow = TimeSpan.FromMinutes(5);
+
+	private readonly CapturingLoggerProvider Logs = new();
+
 	[Fact]
 	public async Task WhenAnotherDaemonAlreadyServesThePort_ThenTheSecondExitsSuccessfullyAndTheFirstKeepsServing()
 	{
 		int port = FreePort();
-		await using WebApplication winner = CreateDaemon(port);
+		await using WebApplication winner = CreateHost(port);
+		winner.MapDaemonEndpoints(Version);
 		await winner.StartAsync();
-		var control = new HttpDaemonControl(() => throw new InvalidOperationException("The loser must not start a daemon."));
-		var output = new StringWriter();
+		HttpDaemonControl control = RealControl();
 
-		int exitCode = await DaemonRunner.RunAsync(CreateDaemon(port), port, control, output).WaitAsync(Timeout);
+		int exitCode = await DaemonRunner.RunAsync(CreateDaemon(port), port, control).WaitAsync(Timeout);
 
 		Assert.Equal(DaemonRunner.SuccessExitCode, exitCode);
-		Assert.Contains($"{Version} is already running on port {port}", output.ToString());
+		AssertLogged(LogLevel.Information, $"{Version} is already running on port {port}");
 		Assert.Equal(Version, await control.TryGetVersionAsync(port, CancellationToken.None));
 	}
 
@@ -36,102 +43,126 @@ public class DaemonRunnerTests
 	{
 		using TcpListener holder = HoldPort(out int port);
 		var control = new FakeControl { Version = Version, CallsBeforeAnswer = 2 };
-		var output = new StringWriter();
 
-		int exitCode = await DaemonRunner.RunAsync(CreateDaemon(port), port, control, output).WaitAsync(Timeout);
+		int exitCode = await DaemonRunner.RunAsync(CreateDaemon(port), port, control, EndlessWindow).WaitAsync(Timeout);
 
 		Assert.Equal(DaemonRunner.SuccessExitCode, exitCode);
 		Assert.Equal(3, control.VersionCalls);
-		Assert.Contains("is already running", output.ToString());
+		AssertLogged(LogLevel.Information, "is already running");
 	}
 
 	[Fact]
 	public async Task WhenTheHolderNeverAnswersAsADaemon_ThenTheDaemonExitsWithAFailureNamingThePort()
 	{
 		using TcpListener holder = HoldPort(out int port);
-		var output = new StringWriter();
 
 		int exitCode = await DaemonRunner
-			.RunAsync(CreateDaemon(port), port, new FakeControl(), output, probeWindow: TimeSpan.Zero)
+			.RunAsync(CreateDaemon(port), port, new FakeControl(), probeWindow: TimeSpan.Zero)
 			.WaitAsync(Timeout);
 
 		Assert.Equal(DaemonRunner.PortUnavailableExitCode, exitCode);
-		Assert.Contains($"Port {port} is in use by a process that did not answer", output.ToString());
+		AssertLogged(LogLevel.Error, $"Port {port} is in use by a process that did not answer");
 	}
 
 	[Fact]
 	public async Task WhenTheHolderAnswersWithAnUnsupportedCharset_ThenTheDaemonExitsWithAFailureInsteadOfThrowing()
 	{
 		int port = FreePort();
-		WebApplicationBuilder builder = WebApplication.CreateBuilder();
-		builder.Logging.ClearProviders();
-		builder.AddLoopbackOnlyKestrel(port);
-		await using WebApplication holder = builder.Build();
+		var answered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		await using WebApplication holder = CreateHost(port);
 		holder.MapGet(DaemonEndpoints.VersionPath, async context =>
 		{
 			context.Response.ContentType = "text/plain; charset=not-a-charset";
 			await context.Response.Body.WriteAsync("1.0"u8.ToArray());
+			answered.TrySetResult();
 		});
 		await holder.StartAsync();
-		var control = new HttpDaemonControl(() => throw new InvalidOperationException("The loser must not start a daemon."));
-		var output = new StringWriter();
 
 		int exitCode = await DaemonRunner
-			.RunAsync(CreateDaemon(port), port, control, output, probeWindow: TimeSpan.Zero)
+			.RunAsync(CreateDaemon(port), port, RealControl(), probeWindow: TimeSpan.FromSeconds(2))
 			.WaitAsync(Timeout);
 
+		Assert.True(answered.Task.IsCompleted);
 		Assert.Equal(DaemonRunner.PortUnavailableExitCode, exitCode);
-		Assert.Contains("did not answer as a Roslynk daemon", output.ToString());
+		AssertLogged(LogLevel.Error, "did not answer as a Roslynk daemon");
 	}
 
 	[Fact]
 	public async Task WhenTheHolderHasGoneByTheTimeItIsProbed_ThenNoOtherProcessIsBlamed()
 	{
 		using TcpListener holder = HoldPort(out int port);
-		var output = new StringWriter();
 
 		int exitCode = await DaemonRunner
-			.RunAsync(CreateDaemon(port), port, new FakeControl { Listening = false }, output)
+			.RunAsync(CreateDaemon(port), port, new FakeControl { Listening = false })
 			.WaitAsync(Timeout);
 
 		Assert.Equal(DaemonRunner.PortUnavailableExitCode, exitCode);
-		Assert.Contains("nothing is listening", output.ToString());
-		Assert.DoesNotContain("did not answer", output.ToString());
+		AssertLogged(LogLevel.Error, "nothing is listening");
+		Assert.DoesNotContain(Logs.Entries, entry => entry.Message.Contains("did not answer"));
+	}
+
+	[Fact]
+	public async Task WhenAStopIsRequestedWhileTheHolderIsProbed_ThenTheDaemonStopsWithoutWaitingForTheWindow()
+	{
+		using TcpListener holder = HoldPort(out int port);
+		WebApplication daemon = CreateDaemon(port);
+
+		// What the host does on Ctrl+C, SIGTERM and a service stop.
+		var control = new FakeControl { OnVersionCall = daemon.Lifetime.StopApplication };
+
+		int exitCode = await DaemonRunner.RunAsync(daemon, port, control, EndlessWindow).WaitAsync(Timeout);
+
+		Assert.Equal(DaemonRunner.SuccessExitCode, exitCode);
+		Assert.Equal(1, control.VersionCalls);
+		Assert.DoesNotContain(Logs.Entries, entry => entry.Message.Contains("did not answer"));
+	}
+
+	[Theory]
+	[InlineData(null, DaemonRunner.PortUnavailableExitCode)]
+	[InlineData(Version, DaemonRunner.SuccessExitCode)]
+	public async Task WhenAWindowsServiceFindsThePortTaken_ThenItKnowsItsExitCodeBeforeItStops(string? holderVersion, int expected)
+	{
+		if (!OperatingSystem.IsWindows())
+			return; // There are no Windows services to report to.
+
+		using TcpListener holder = HoldPort(out int port);
+		using var service = new FakeServiceLifetime();
+		WebApplication daemon = CreateDaemon(port, builder => builder.Services.AddSingleton<IHostLifetime>(service));
+
+		int exitCode = await DaemonRunner
+			.RunAsync(daemon, port, new FakeControl { Version = holderVersion }, probeWindow: TimeSpan.Zero)
+			.WaitAsync(Timeout);
+
+		Assert.Equal(expected, exitCode);
+		Assert.Equal(expected, service.ExitCodeWhenStopped);
 	}
 
 	[Fact]
 	public async Task WhenThePortIsTaken_ThenRunningBackgroundServicesAreNotReportedAsFailed()
 	{
 		using TcpListener holder = HoldPort(out int port);
-		var logs = new CapturingLoggerProvider();
-		WebApplication daemon = CreateDaemon(port, builder =>
-		{
-			builder.Logging.AddProvider(logs);
-			builder.Services.AddHostedService<TimerService>();
-		});
+		WebApplication daemon = CreateDaemon(port, builder => builder.Services.AddHostedService<TimerService>());
 
-		await DaemonRunner
-			.RunAsync(daemon, port, new FakeControl { Version = Version }, TextWriter.Null)
-			.WaitAsync(Timeout);
+		await DaemonRunner.RunAsync(daemon, port, new FakeControl { Version = Version }).WaitAsync(Timeout);
 
 		// The host's own bind failure proves that its errors are captured.
-		Assert.Contains(logs.Entries, entry => entry.Message.Contains("Hosting failed to start"));
-		Assert.DoesNotContain(logs.Entries, entry => entry.Level == LogLevel.Critical);
-		Assert.DoesNotContain(logs.Entries, entry => entry.Message.Contains("BackgroundService"));
+		AssertLogged(LogLevel.Error, "Hosting failed to start");
+		Assert.DoesNotContain(Logs.Entries, entry => entry.Level == LogLevel.Critical);
+		Assert.DoesNotContain(Logs.Entries, entry => entry.Message.Contains("BackgroundService"));
 	}
 
 	[Fact]
-	public async Task WhenTheDaemonRunsAndIsStopped_ThenItExitsSuccessfullyWithoutOutput()
+	public async Task WhenTheDaemonRunsAndIsStopped_ThenItExitsSuccessfullyWithoutProbing()
 	{
 		int port = FreePort();
 		WebApplication daemon = CreateDaemon(port);
 		daemon.Lifetime.ApplicationStarted.Register(daemon.Lifetime.StopApplication);
-		var output = new StringWriter();
+		var control = new FakeControl();
 
-		int exitCode = await DaemonRunner.RunAsync(daemon, port, new FakeControl(), output).WaitAsync(Timeout);
+		int exitCode = await DaemonRunner.RunAsync(daemon, port, control).WaitAsync(Timeout);
 
 		Assert.Equal(DaemonRunner.SuccessExitCode, exitCode);
-		Assert.Empty(output.ToString());
+		Assert.Equal(0, control.VersionCalls);
 	}
 
 	[Fact]
@@ -141,12 +172,23 @@ public class DaemonRunnerTests
 		WebApplication daemon = CreateDaemon(port, builder => builder.Services.AddHostedService<FailingService>());
 
 		IOException exception = await Assert.ThrowsAsync<IOException>(
-			() => DaemonRunner.RunAsync(daemon, port, new FakeControl { Version = Version }, TextWriter.Null).WaitAsync(Timeout));
+			() => DaemonRunner.RunAsync(daemon, port, new FakeControl { Version = Version }).WaitAsync(Timeout));
 
 		Assert.Equal(FailingService.Message, exception.Message);
 	}
 
-	private static WebApplication CreateDaemon(int port, Action<WebApplicationBuilder>? configure = null)
+	private void AssertLogged(LogLevel level, string text) =>
+		Assert.Contains(Logs.Entries, entry => entry.Level == level && entry.Message.Contains(text));
+
+	/// <summary>The daemon under test, whose log is captured in <see cref="Logs"/>.</summary>
+	private WebApplication CreateDaemon(int port, Action<WebApplicationBuilder>? configure = null) =>
+		CreateHost(port, builder =>
+		{
+			builder.Logging.AddProvider(Logs);
+			configure?.Invoke(builder);
+		});
+
+	private static WebApplication CreateHost(int port, Action<WebApplicationBuilder>? configure = null)
 	{
 		WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
 		{
@@ -157,11 +199,11 @@ public class DaemonRunnerTests
 		builder.Logging.ClearProviders();
 		builder.AddLoopbackOnlyKestrel(port);
 		configure?.Invoke(builder);
-
-		WebApplication app = builder.Build();
-		app.MapDaemonEndpoints(Version);
-		return app;
+		return builder.Build();
 	}
+
+	private static HttpDaemonControl RealControl() =>
+		new(() => throw new InvalidOperationException("The loser must not start a daemon."));
 
 	private static TcpListener HoldPort(out int port)
 	{
@@ -185,12 +227,17 @@ public class DaemonRunnerTests
 
 		public int CallsBeforeAnswer { get; init; }
 
+		public Action? OnVersionCall { get; init; }
+
 		public int VersionCalls { get; private set; }
 
 		public bool IsListening(int port) => Listening;
 
-		public Task<string?> TryGetVersionAsync(int port, CancellationToken cancellationToken) =>
-			Task.FromResult(++VersionCalls > CallsBeforeAnswer ? Version : null);
+		public Task<string?> TryGetVersionAsync(int port, CancellationToken cancellationToken)
+		{
+			OnVersionCall?.Invoke();
+			return Task.FromResult(++VersionCalls > CallsBeforeAnswer ? Version : null);
+		}
 
 		public Task<DaemonShutdownRequest> TryRequestShutdownAsync(int port, string clientVersion, CancellationToken cancellationToken) =>
 			throw new NotSupportedException();
@@ -199,6 +246,24 @@ public class DaemonRunnerTests
 			throw new NotSupportedException();
 
 		public void StartDaemon() => throw new NotSupportedException();
+	}
+
+	/// <summary>
+	/// Stands in for the host's Windows service lifetime, which reports <see cref="ServiceBase.ExitCode"/>
+	/// to the Service Control Manager when the host stops it.
+	/// </summary>
+	[SupportedOSPlatform("windows")]
+	private sealed class FakeServiceLifetime : ServiceBase, IHostLifetime
+	{
+		public int? ExitCodeWhenStopped { get; private set; }
+
+		public Task WaitForStartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+		public Task StopAsync(CancellationToken cancellationToken)
+		{
+			ExitCodeWhenStopped = ExitCode;
+			return Task.CompletedTask;
+		}
 	}
 
 	/// <summary>Waits on a timer like <see cref="IdleEvictionService"/>, so stopping it cancels a pending wait.</summary>
