@@ -131,7 +131,7 @@ public sealed class CodeActionService
 	/// </summary>
 	public static Document? FindDocument(Solution solution, string path) =>
 		DocumentPathResolver.Resolve(solution, path) is { } resolved
-			? solution.GetDocumentIdsWithFilePath(resolved.AbsolutePath)
+			? solution.GetDocumentIdsWithExactFilePath(resolved.AbsolutePath)
 				.Select(solution.GetDocument)
 				.FirstOrDefault(document => document is not null)
 			: null;

@@ -1,3 +1,4 @@
+using Morris.Roslynk.Infrastructure.Workspaces;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -314,7 +315,7 @@ public static class RazorDocumentGenerator
 			{
 				cancellationToken.ThrowIfCancellationRequested();
 
-				if (solution.GetDocumentIdsWithFilePath(file).Any(id => id.ProjectId == projectId))
+				if (solution.GetDocumentIdsWithExactFilePath(file).Any(id => id.ProjectId == projectId))
 					continue;
 
 				string content = await File.ReadAllTextAsync(file, cancellationToken);

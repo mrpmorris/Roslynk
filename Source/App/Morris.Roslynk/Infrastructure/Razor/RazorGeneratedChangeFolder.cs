@@ -1,7 +1,9 @@
+using Morris.Roslynk.Infrastructure.Workspaces;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Morris.Roslynk.Infrastructure.Results;
+using Morris.Roslynk.Infrastructure.Writing;
 
 namespace Morris.Roslynk.Infrastructure.Razor;
 
@@ -41,8 +43,8 @@ public static class RazorGeneratedChangeFolder
 	/// </summary>
 	public static async Task<Solution> FoldAsync(Solution original, Solution updated, CancellationToken cancellationToken = default)
 	{
-		var razorChangesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(StringComparer.OrdinalIgnoreCase);
-		var foldedGeneratedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var razorChangesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(AtomicFileWriter.PathComparer);
+		var foldedGeneratedPaths = new HashSet<string>(AtomicFileWriter.PathComparer);
 
 		foreach (ProjectChanges projectChanges in updated.GetChanges(original).GetProjectChanges())
 		{
@@ -59,7 +61,7 @@ public static class RazorGeneratedChangeFolder
 
 				// Keep each generated copy a verbatim image of its Razor source, so the next operation's
 				// positions and mapping still line up without re-running the generator.
-				foreach (DocumentId copyId in updated.GetDocumentIdsWithFilePath(path))
+				foreach (DocumentId copyId in updated.GetDocumentIdsWithExactFilePath(path))
 				{
 					if (updated.GetDocument(copyId) is not null)
 						updated = updated.WithDocumentText(copyId, generatedText);
@@ -96,7 +98,7 @@ public static class RazorGeneratedChangeFolder
 						$"The edits mapped to overlapping locations in '{razorPath}'; nothing was applied.");
 			}
 
-			foreach (DocumentId documentId in original.GetDocumentIdsWithFilePath(razorPath))
+			foreach (DocumentId documentId in original.GetDocumentIdsWithExactFilePath(razorPath))
 			{
 				if (original.GetAdditionalDocument(documentId) is not TextDocument additional)
 					continue;
@@ -146,7 +148,7 @@ public static class RazorGeneratedChangeFolder
 				$"The change edits generated code outside the C# copied from the Razor source (for example a using or member added to the generated class), so it cannot be applied to the .razor/.cshtml file; nothing was applied.");
 		}
 
-		var razorTexts = new Dictionary<string, SourceText?>(StringComparer.OrdinalIgnoreCase);
+		var razorTexts = new Dictionary<string, SourceText?>(AtomicFileWriter.PathComparer);
 		var mapped = new List<(string RazorPath, TextChange Change)>();
 		var generatedChanges = new List<TextChange>();
 		for (int index = 0; index < beforeRegions.Count; index++)
@@ -353,7 +355,7 @@ public static class RazorGeneratedChangeFolder
 		public LinePosition RazorStart => RazorSpan.Start;
 
 		public bool SameDirective(Region other) =>
-			string.Equals(RazorPath, other.RazorPath, StringComparison.OrdinalIgnoreCase) && RazorSpan == other.RazorSpan && CharacterOffset == other.CharacterOffset;
+			AtomicFileWriter.PathComparer.Equals(RazorPath, other.RazorPath) && RazorSpan == other.RazorSpan && CharacterOffset == other.CharacterOffset;
 	}
 
 	private static IReadOnlyList<Region> Regions(SyntaxTree tree, SourceText text, CancellationToken cancellationToken)
@@ -391,7 +393,7 @@ public static class RazorGeneratedChangeFolder
 
 	private static async Task<SourceText?> RazorTextAsync(Solution solution, string razorPath, CancellationToken cancellationToken)
 	{
-		foreach (DocumentId documentId in solution.GetDocumentIdsWithFilePath(razorPath))
+		foreach (DocumentId documentId in solution.GetDocumentIdsWithExactFilePath(razorPath))
 		{
 			if (solution.GetAdditionalDocument(documentId) is TextDocument additional)
 				return await additional.GetTextAsync(cancellationToken);

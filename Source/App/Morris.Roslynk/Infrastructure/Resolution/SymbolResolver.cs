@@ -528,7 +528,7 @@ public sealed class SymbolResolver
 		if (resolved is null)
 			yield break;
 
-		foreach (DocumentId id in solution.GetDocumentIdsWithFilePath(resolved.AbsolutePath))
+		foreach (DocumentId id in solution.GetDocumentIdsWithExactFilePath(resolved.AbsolutePath))
 		{
 			if (solution.GetDocument(id) is Document document)
 				yield return document;

@@ -27,7 +27,7 @@ public static class ProjectName
 
 	public static string? OfPath(Solution solution, string filePath)
 	{
-		foreach (DocumentId id in solution.GetDocumentIdsWithFilePath(filePath))
+		foreach (DocumentId id in solution.GetDocumentIdsWithExactFilePath(filePath))
 			return Of(solution.GetProject(id.ProjectId));
 
 		return null;

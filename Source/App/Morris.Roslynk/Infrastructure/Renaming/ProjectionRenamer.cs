@@ -1,7 +1,9 @@
+using Morris.Roslynk.Infrastructure.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Rename;
 using Microsoft.CodeAnalysis.Text;
 using Morris.Roslynk.Infrastructure.Razor;
+using Morris.Roslynk.Infrastructure.Writing;
 
 namespace Morris.Roslynk.Infrastructure.Renaming;
 
@@ -32,7 +34,7 @@ public static class ProjectionRenamer
 		// Rename in each projection — each rewrites only its own active branch, semantically — then union the
 		// per-file text changes (deduped by span), so a symbol used in both #if and #else branches, or across
 		// target frameworks, is rewritten everywhere rather than leaving the inactive branch stale.
-		var changesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(StringComparer.OrdinalIgnoreCase);
+		var changesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(AtomicFileWriter.PathComparer);
 		foreach (RenameTarget target in targets)
 		{
 			Solution projectionSolution = target.ProjectionSolution;
@@ -77,7 +79,7 @@ public static class ProjectionRenamer
 		foreach ((string path, Dictionary<TextSpan, TextChange> perSpan) in changesByPath)
 		{
 			List<TextChange> ordered = Ordered(path, perSpan);
-			foreach (DocumentId documentId in baseSolution.GetDocumentIdsWithFilePath(path))
+			foreach (DocumentId documentId in baseSolution.GetDocumentIdsWithExactFilePath(path))
 			{
 				SourceText text = await baseSolution.GetDocument(documentId)!.GetTextAsync(cancellationToken);
 				updated = updated.WithDocumentText(documentId, text.WithChanges(ordered));
@@ -87,7 +89,7 @@ public static class ProjectionRenamer
 		foreach ((string razorPath, Dictionary<TextSpan, TextChange> perSpan) in razorChangesByPath)
 		{
 			List<TextChange> ordered = Ordered(razorPath, perSpan);
-			foreach (DocumentId documentId in baseSolution.GetDocumentIdsWithFilePath(razorPath))
+			foreach (DocumentId documentId in baseSolution.GetDocumentIdsWithExactFilePath(razorPath))
 			{
 				if (baseSolution.GetAdditionalDocument(documentId) is not TextDocument additional)
 					continue;
@@ -122,11 +124,11 @@ public static class ProjectionRenamer
 		Solution baseSolution,
 		Dictionary<string, Dictionary<TextSpan, TextChange>> changesByPath)
 	{
-		var razorChangesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(StringComparer.OrdinalIgnoreCase);
+		var razorChangesByPath = new Dictionary<string, Dictionary<TextSpan, TextChange>>(AtomicFileWriter.PathComparer);
 
 		async Task<SourceText?> RazorTextFor(string razorPath)
 		{
-			foreach (DocumentId documentId in baseSolution.GetDocumentIdsWithFilePath(razorPath))
+			foreach (DocumentId documentId in baseSolution.GetDocumentIdsWithExactFilePath(razorPath))
 			{
 				if (baseSolution.GetAdditionalDocument(documentId) is TextDocument additional)
 					return await additional.GetTextAsync();
@@ -140,7 +142,7 @@ public static class ProjectionRenamer
 			if (!RazorMapping.IsRazorGeneratedPath(path))
 				continue;
 
-			Document? generatedDocument = baseSolution.GetDocumentIdsWithFilePath(path)
+			Document? generatedDocument = baseSolution.GetDocumentIdsWithExactFilePath(path)
 				.Select(baseSolution.GetDocument)
 				.FirstOrDefault(document => document is not null);
 			if (generatedDocument is null)

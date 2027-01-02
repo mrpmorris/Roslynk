@@ -1,4 +1,5 @@
 using Morris.Roslynk.Infrastructure.Lifecycle;
+using Morris.Roslynk.Infrastructure.Writing;
 
 namespace Morris.Roslynk.Infrastructure.Watching;
 
@@ -22,7 +23,7 @@ public sealed class SolutionFileWatcher : IInstanceWatcher
 
 	private readonly SolutionFileSync Sync;
 	private readonly List<FileSystemWatcher> Watchers = [];
-	private readonly HashSet<string> Pending = new(StringComparer.OrdinalIgnoreCase);
+	private readonly HashSet<string> Pending = new(AtomicFileWriter.PathComparer);
 	private readonly Lock StateGate = new();
 	private readonly Timer Debounce;
 	private bool Disposed;

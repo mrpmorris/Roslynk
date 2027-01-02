@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
+using Morris.Roslynk.Infrastructure.Writing;
 
 namespace Morris.Roslynk.Infrastructure.Razor;
 
@@ -68,7 +69,7 @@ public static class RazorChangeMapper
 
 		var mapped = new List<(string RazorPath, TextChange Change)>(changes.Count);
 		var unmapped = new List<TextChange>();
-		var razorTexts = new Dictionary<string, SourceText?>(StringComparer.OrdinalIgnoreCase);
+		var razorTexts = new Dictionary<string, SourceText?>(AtomicFileWriter.PathComparer);
 
 		foreach (TextChange original in changes)
 		{
@@ -161,7 +162,7 @@ public static class RazorChangeMapper
 
 			foreach ((string mappedPath, TextChange mappedChange) in mapped)
 			{
-				if (string.Equals(mappedPath, razorPath, StringComparison.OrdinalIgnoreCase)
+				if (AtomicFileWriter.PathComparer.Equals(mappedPath, razorPath)
 					&& regionSpan.Contains(mappedChange.Span)
 					&& string.Equals(mappedChange.NewText, newText, StringComparison.Ordinal)
 					&& string.Equals(razorText.ToString(mappedChange.Span), oldText, StringComparison.Ordinal))

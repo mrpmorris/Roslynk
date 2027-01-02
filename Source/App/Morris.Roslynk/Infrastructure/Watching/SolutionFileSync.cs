@@ -1,3 +1,4 @@
+using Morris.Roslynk.Infrastructure.Workspaces;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
@@ -32,6 +33,11 @@ namespace Morris.Roslynk.Infrastructure.Watching;
 	/// </summary>
 	public sealed class SolutionFileSync
 	{
+	private static StringComparison PlatformPathComparison =>
+		OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+			? StringComparison.OrdinalIgnoreCase
+			: StringComparison.Ordinal;
+
 		private static readonly HashSet<string> BuildFileExtensions = new(StringComparer.OrdinalIgnoreCase)
 		{
 			".csproj",
@@ -148,7 +154,7 @@ public SolutionFileSync(RoslynInstance instance)
 			if (project.FilePath is null)
 				continue;
 			string dir = System.IO.Path.GetDirectoryName(project.FilePath)!;
-			if (!projectDirs.Contains(dir, StringComparer.OrdinalIgnoreCase))
+			if (!projectDirs.Contains(dir, AtomicFileWriter.PathComparer))
 				projectDirs.Add(dir);
 		}
 
@@ -156,7 +162,7 @@ public SolutionFileSync(RoslynInstance instance)
 		foreach (string dir in projectDirs)
 			targets.Add(new WatchTarget(dir, recursive: true));
 
-		var extraDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var extraDirs = new HashSet<string>(AtomicFileWriter.PathComparer);
 		foreach (string path in DocumentAndBuildFilePaths(solution))
 		{
 			if (IsIgnored(path))
@@ -184,7 +190,7 @@ public SolutionFileSync(RoslynInstance instance)
 	public async Task OnFilesChangedAsync(IEnumerable<string> paths, CancellationToken cancellationToken = default)
 	{
 		var folds = new List<Fold>();
-		foreach (string path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
+		foreach (string path in paths.Distinct(AtomicFileWriter.PathComparer))
 		{
 			if (await ClassifyAsync(path, cancellationToken) is Fold fold)
 				folds.Add(fold);
@@ -225,7 +231,7 @@ public SolutionFileSync(RoslynInstance instance)
 			return null;
 
 		Solution current = Instance.CurrentSolution;
-		ImmutableArray<DocumentId> ids = [.. current.GetDocumentIdsWithFilePath(path)
+		ImmutableArray<DocumentId> ids = [.. current.GetDocumentIdsWithExactFilePath(path)
 			.Where(id => current.GetDocument(id) is not null || current.GetAdditionalDocument(id) is not null)];
 		bool exists = File.Exists(path);
 
@@ -311,14 +317,14 @@ public SolutionFileSync(RoslynInstance instance)
 			switch (fold)
 			{
 				case TextFold textFold:
-					if (RazorDocumentGenerator.IsRazorSourcePath(fold.Path) && !CoversRazorOf(updated.GetDocumentIdsWithFilePath(fold.Path)))
+					if (RazorDocumentGenerator.IsRazorSourcePath(fold.Path) && !CoversRazorOf(updated.GetDocumentIdsWithExactFilePath(fold.Path)))
 					{
 						// Rebuilt since the event was classified, without Roslynk generating these projects' Razor.
 						Instance.MarkDirty();
 						continue;
 					}
 
-					foreach (DocumentId id in updated.GetDocumentIdsWithFilePath(fold.Path))
+					foreach (DocumentId id in updated.GetDocumentIdsWithExactFilePath(fold.Path))
 					{
 						if (TextDocumentOf(updated, id) is not TextDocument document)
 							continue;
@@ -336,7 +342,7 @@ public SolutionFileSync(RoslynInstance instance)
 					break;
 
 				case RemoveFold:
-					foreach (DocumentId id in updated.GetDocumentIdsWithFilePath(fold.Path))
+					foreach (DocumentId id in updated.GetDocumentIdsWithExactFilePath(fold.Path))
 					{
 						if (updated.GetDocument(id) is not null)
 							updated = updated.RemoveDocument(id);
@@ -346,7 +352,7 @@ public SolutionFileSync(RoslynInstance instance)
 				case AddFold addFold:
 					foreach (ProjectId projectId in addFold.Projects)
 					{
-						if (updated.GetProject(projectId) is null || updated.GetDocumentIdsWithFilePath(fold.Path).Any(id => id.ProjectId == projectId))
+						if (updated.GetProject(projectId) is null || updated.GetDocumentIdsWithExactFilePath(fold.Path).Any(id => id.ProjectId == projectId))
 							continue;
 
 						updated = updated.AddDocument(DocumentId.CreateNewId(projectId), System.IO.Path.GetFileName(fold.Path), SourceText.From(addFold.Text), filePath: fold.Path);
@@ -390,11 +396,11 @@ public SolutionFileSync(RoslynInstance instance)
 			return !IsIrrelevantDirectory(path);
 
 		Solution solution = Instance.CurrentSolution;
-		if (!solution.GetDocumentIdsWithFilePath(path).IsEmpty)
+		if (solution.GetDocumentIdsWithExactFilePath(path).Any())
 			return true;
 
 		string prefix = System.IO.Path.TrimEndingDirectorySeparator(path) + System.IO.Path.DirectorySeparatorChar;
-		if (DocumentAndBuildFilePaths(solution).Any(file => file.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+		if (DocumentAndBuildFilePaths(solution).Any(file => file.StartsWith(prefix, PlatformPathComparison)))
 			return true;
 
 		string extension = System.IO.Path.GetExtension(path);
@@ -422,7 +428,7 @@ public SolutionFileSync(RoslynInstance instance)
 
 		string prefix = directory + System.IO.Path.DirectorySeparatorChar;
 		return DocumentAndBuildFilePaths(Instance.CurrentSolution)
-			.Any(file => file.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+			.Any(file => file.StartsWith(prefix, PlatformPathComparison));
 	}
 
 	private bool TryFindDefaultGlobProjects(Solution solution, string path, out IReadOnlyList<ProjectId> projects)
@@ -512,7 +518,7 @@ public SolutionFileSync(RoslynInstance instance)
 
 	private static ConcurrentDictionary<string, string> CaptureBuildFileHashes(Solution solution)
 	{
-		var map = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		var map = new ConcurrentDictionary<string, string>(AtomicFileWriter.PathComparer);
 
 		void Track(string? candidate)
 		{
@@ -540,7 +546,7 @@ public SolutionFileSync(RoslynInstance instance)
 		[.. solution.Projects
 			.Select(project => project.FilePath is null ? null : System.IO.Path.GetDirectoryName(project.FilePath))
 			.OfType<string>()
-			.Distinct(StringComparer.OrdinalIgnoreCase)];
+			.Distinct(AtomicFileWriter.PathComparer)];
 
 	/// <summary>
 	/// True for a path inside a dot-folder (.git, .vs, .idea) or node_modules below a project directory: the
@@ -552,7 +558,7 @@ public SolutionFileSync(RoslynInstance instance)
 	{
 		foreach (string projectDirectory in ProjectDirectories)
 		{
-			if (!path.StartsWith(projectDirectory + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+			if (!path.StartsWith(projectDirectory + System.IO.Path.DirectorySeparatorChar, PlatformPathComparison))
 				continue;
 
 			string[] segments = System.IO.Path.GetRelativePath(projectDirectory, path)
@@ -575,7 +581,7 @@ public SolutionFileSync(RoslynInstance instance)
 			foreach (string name in AncestorBuildFileNames)
 				track(System.IO.Path.Combine(directory.FullName, name));
 
-			if (stopDir is not null && string.Equals(directory.FullName, stopDir, StringComparison.OrdinalIgnoreCase))
+			if (stopDir is not null && AtomicFileWriter.PathComparer.Equals(directory.FullName, stopDir))
 				break;
 
 			directory = directory.Parent;
@@ -611,8 +617,8 @@ public SolutionFileSync(RoslynInstance instance)
 		|| path.EndsWith(AtomicFileWriter.BackupFileSuffix, StringComparison.OrdinalIgnoreCase);
 
 	private static bool IsUnder(string child, string ancestor) =>
-		string.Equals(child, ancestor, StringComparison.OrdinalIgnoreCase)
-		|| child.StartsWith(ancestor + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+		AtomicFileWriter.PathComparer.Equals(child, ancestor)
+		|| child.StartsWith(ancestor + System.IO.Path.DirectorySeparatorChar, PlatformPathComparison);
 
 	private static string? TryHashFile(string path)
 	{

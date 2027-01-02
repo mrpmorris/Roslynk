@@ -99,7 +99,7 @@ public static class DocumentPathResolver
 	}
 
 	private static bool IsLoaded(Solution solution, string fullPath) =>
-		solution.GetDocumentIdsWithFilePath(fullPath).Any(id =>
+		solution.GetDocumentIdsWithExactFilePath(fullPath).Any(id =>
 			solution.GetDocument(id) is not null || solution.GetAdditionalDocument(id) is not null);
 
 	private static IEnumerable<string> AllFilePaths(Solution solution) =>

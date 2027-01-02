@@ -190,7 +190,7 @@ public sealed class RemoveUnusedUsingsTool
 	private static async Task<IReadOnlyList<RazorSourceDocument>> RazorSourcesAsync(Solution solution, CancellationToken cancellationToken)
 	{
 		var sources = new List<RazorSourceDocument>();
-		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var seen = new HashSet<string>(AtomicFileWriter.PathComparer);
 		foreach (TextDocument additional in solution.Projects.SelectMany(project => project.AdditionalDocuments))
 		{
 			if (additional.FilePath is not string path || !RazorSourceDocument.IsRazorSourcePath(path) || RazorUnusedUsings.IsImportsFile(path) || !seen.Add(path))

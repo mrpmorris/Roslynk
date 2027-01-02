@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Morris.Roslynk.Infrastructure.Workspaces;
+using Morris.Roslynk.Infrastructure.Writing;
 
 namespace Morris.Roslynk.Infrastructure.Outlines;
 
@@ -16,7 +17,7 @@ public static class ChangedFilesOutline
 		builder.BeginBody();
 
 		var byProject = changedPaths
-			.Distinct(StringComparer.OrdinalIgnoreCase)
+			.Distinct(AtomicFileWriter.PathComparer)
 			.Select(path => (Project: ProjectName.OfPath(solution, path), Relative: SolutionRelativePath.Of(solutionDirectory, path) ?? path))
 			.GroupBy(entry => entry.Project)
 			.OrderBy(group => group.Key is null)

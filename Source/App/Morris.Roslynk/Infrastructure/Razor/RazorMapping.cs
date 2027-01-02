@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
+using Morris.Roslynk.Infrastructure.Writing;
 
 namespace Morris.Roslynk.Infrastructure.Razor;
 
@@ -95,9 +96,9 @@ public static class RazorMapping
 		}
 
 		var ranges = new List<RazorSourceRange>();
-		var texts = new Dictionary<string, (SourceText? Text, Project? Project)>(StringComparer.OrdinalIgnoreCase);
+		var texts = new Dictionary<string, (SourceText? Text, Project? Project)>(AtomicFileWriter.PathComparer);
 		foreach (IGrouping<string, (int Start, int End, string Path, LinePosition StartPosition, LinePosition EndPosition)> file in
-			regions.GroupBy(region => region.Path, StringComparer.OrdinalIgnoreCase))
+			regions.GroupBy(region => region.Path, AtomicFileWriter.PathComparer))
 		{
 			if (!texts.TryGetValue(file.Key, out (SourceText? Text, Project? Project) loaded))
 			{
@@ -215,8 +216,7 @@ public static class RazorMapping
 	{
 		string normalizedLeft = left.Replace('\\', '/');
 		string normalizedRight = right.Replace('\\', '/');
-		return string.Equals(normalizedLeft, normalizedRight, StringComparison.Ordinal)
-			|| (OperatingSystem.IsWindows() && string.Equals(normalizedLeft, normalizedRight, StringComparison.OrdinalIgnoreCase));
+		return AtomicFileWriter.PathComparer.Equals(normalizedLeft, normalizedRight);
 	}
 
 	private static bool IsRazorSourcePath(string path) =>

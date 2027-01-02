@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Path grouping for writes and rename/fold operations uses the same case policy as `AtomicFileWriter` (ordinal on Linux, case-insensitive on Windows and macOS), so edits to paths that differ only by case are not combined or dropped on Linux (`ApplyPipeline`, `ProjectionRenamer`, `RazorGeneratedChangeFolder`; Fixes #213)
+
 ## 3.1.0
 
 - A solution opened before `dotnet restore` reloads on the next call after the restore, instead of reporting missing references until `reload_solution` (Fixes #233)
