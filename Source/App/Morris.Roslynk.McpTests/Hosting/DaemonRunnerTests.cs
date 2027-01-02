@@ -60,6 +60,31 @@ public class DaemonRunnerTests
 	}
 
 	[Fact]
+	public async Task WhenTheHolderAnswersWithAnUnsupportedCharset_ThenTheDaemonExitsWithAFailureInsteadOfThrowing()
+	{
+		int port = FreePort();
+		WebApplicationBuilder builder = WebApplication.CreateBuilder();
+		builder.Logging.ClearProviders();
+		builder.AddLoopbackOnlyKestrel(port);
+		await using WebApplication holder = builder.Build();
+		holder.MapGet(DaemonEndpoints.VersionPath, async context =>
+		{
+			context.Response.ContentType = "text/plain; charset=not-a-charset";
+			await context.Response.Body.WriteAsync("1.0"u8.ToArray());
+		});
+		await holder.StartAsync();
+		var control = new HttpDaemonControl(() => throw new InvalidOperationException("The loser must not start a daemon."));
+		var output = new StringWriter();
+
+		int exitCode = await DaemonRunner
+			.RunAsync(CreateDaemon(port), port, control, output, probeWindow: TimeSpan.Zero)
+			.WaitAsync(Timeout);
+
+		Assert.Equal(DaemonRunner.PortUnavailableExitCode, exitCode);
+		Assert.Contains("did not answer as a Roslynk daemon", output.ToString());
+	}
+
+	[Fact]
 	public async Task WhenTheHolderHasGoneByTheTimeItIsProbed_ThenNoOtherProcessIsBlamed()
 	{
 		using TcpListener holder = HoldPort(out int port);
