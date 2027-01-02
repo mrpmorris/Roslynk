@@ -1,3 +1,4 @@
+using Morris.Roslynk.Infrastructure.Workspaces;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
@@ -60,7 +61,7 @@ public static class RazorGeneratedChangeFolder
 
 				// Keep each generated copy a verbatim image of its Razor source, so the next operation's
 				// positions and mapping still line up without re-running the generator.
-				foreach (DocumentId copyId in updated.GetDocumentIdsWithFilePath(path))
+				foreach (DocumentId copyId in updated.GetDocumentIdsWithExactFilePath(path))
 				{
 					if (updated.GetDocument(copyId) is not null)
 						updated = updated.WithDocumentText(copyId, generatedText);
@@ -97,7 +98,7 @@ public static class RazorGeneratedChangeFolder
 						$"The edits mapped to overlapping locations in '{razorPath}'; nothing was applied.");
 			}
 
-			foreach (DocumentId documentId in original.GetDocumentIdsWithFilePath(razorPath))
+			foreach (DocumentId documentId in original.GetDocumentIdsWithExactFilePath(razorPath))
 			{
 				if (original.GetAdditionalDocument(documentId) is not TextDocument additional)
 					continue;
@@ -354,7 +355,7 @@ public static class RazorGeneratedChangeFolder
 		public LinePosition RazorStart => RazorSpan.Start;
 
 		public bool SameDirective(Region other) =>
-			string.Equals(RazorPath, other.RazorPath, StringComparison.OrdinalIgnoreCase) && RazorSpan == other.RazorSpan && CharacterOffset == other.CharacterOffset;
+			AtomicFileWriter.PathComparer.Equals(RazorPath, other.RazorPath) && RazorSpan == other.RazorSpan && CharacterOffset == other.CharacterOffset;
 	}
 
 	private static IReadOnlyList<Region> Regions(SyntaxTree tree, SourceText text, CancellationToken cancellationToken)
@@ -392,7 +393,7 @@ public static class RazorGeneratedChangeFolder
 
 	private static async Task<SourceText?> RazorTextAsync(Solution solution, string razorPath, CancellationToken cancellationToken)
 	{
-		foreach (DocumentId documentId in solution.GetDocumentIdsWithFilePath(razorPath))
+		foreach (DocumentId documentId in solution.GetDocumentIdsWithExactFilePath(razorPath))
 		{
 			if (solution.GetAdditionalDocument(documentId) is TextDocument additional)
 				return await additional.GetTextAsync(cancellationToken);

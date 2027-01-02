@@ -1,3 +1,4 @@
+using Morris.Roslynk.Infrastructure.Writing;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Morris.Roslynk.Infrastructure.Results;
@@ -252,18 +253,18 @@ public sealed class RazorSourceDocument
 	}
 
 	private static bool SamePath(string left, string right) =>
-		string.Equals(Normalize(left), Normalize(right), StringComparison.OrdinalIgnoreCase);
+		AtomicFileWriter.PathComparer.Equals(Normalize(left), Normalize(right));
 
 	private static string Normalize(string path) =>
 		path.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
 
 	private static Document? FindDocumentAt(Solution solution, string fullPath) =>
-		solution.GetDocumentIdsWithFilePath(fullPath)
+		solution.GetDocumentIdsWithExactFilePath(fullPath)
 			.Select(solution.GetDocument)
 			.FirstOrDefault(document => document is not null);
 
 	private static TextDocument? FindAdditionalAt(Solution solution, string fullPath) =>
-		solution.GetDocumentIdsWithFilePath(fullPath)
+		solution.GetDocumentIdsWithExactFilePath(fullPath)
 			.Select(solution.GetAdditionalDocument)
 			.FirstOrDefault(document => document is not null);
 }

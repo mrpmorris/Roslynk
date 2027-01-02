@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Morris.Roslynk.Infrastructure.Writing;
 
 namespace Morris.Roslynk.Infrastructure.Razor;
 
@@ -156,7 +157,7 @@ internal static class RazorSnapshot
 	/// </summary>
 	private static IEnumerable<string> EnumerateRazorSources(Project project, string projectDir)
 	{
-		HashSet<string> paths = new(StringComparer.OrdinalIgnoreCase);
+		HashSet<string> paths = new(AtomicFileWriter.PathComparer);
 
 		foreach (string path in project.AdditionalDocuments
 			.Select(document => document.FilePath)

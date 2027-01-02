@@ -152,7 +152,7 @@ public sealed class ApplyPatchTool
 				{
 					// A compiled .cs document or a .razor/.cshtml additional document is folded into the
 					// snapshot by path; a plain text file is not in the model and is written to disk only.
-					foreach (DocumentId id in updated.GetDocumentIdsWithFilePath(item.FilePath))
+					foreach (DocumentId id in updated.GetDocumentIdsWithExactFilePath(item.FilePath))
 					{
 						if (updated.GetDocument(id) is not null)
 							updated = updated.WithDocumentText(id, SourceText.From(item.NewText));
@@ -256,7 +256,7 @@ public sealed class ApplyPatchTool
 
 	private static IReadOnlyDictionary<string, string> BuildExpectedVersions(IReadOnlyList<FileVersion>? baseVersions)
 	{
-		var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		var map = new Dictionary<string, string>(PathComparer);
 		if (baseVersions is null)
 			return map;
 

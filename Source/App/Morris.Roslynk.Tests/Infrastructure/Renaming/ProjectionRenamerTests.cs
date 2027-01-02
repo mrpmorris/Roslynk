@@ -11,7 +11,10 @@ public class ProjectionRenamerTests : MutatingTestBase
 	public async Task WhenPartialTypeSpansPathsThatDifferOnlyInCase_ThenRenameRewritesBothFiles()
 	{
 		if (!OperatingSystem.IsLinux())
+		{
+			await RenameOnCaseInsensitivePlatformAsync();
 			return;
+		}
 
 		(RoslynInstance instance, string solutionPath) = await ScratchAsync(CreateCasePartialSolution);
 		Solution solution = instance.CurrentSolution;
@@ -30,6 +33,28 @@ public class ProjectionRenamerTests : MutatingTestBase
 
 		Assert.Contains("CaseRenamed", await TextAtPath(renamed, upperPath));
 		Assert.Contains("CaseRenamed", await TextAtPath(renamed, lowerPath));
+	}
+
+	// Windows and macOS cannot hold Pair.cs and pair.cs side by side, so the partial type lives in one
+	// file there, and the rename must still rewrite it.
+	private async Task RenameOnCaseInsensitivePlatformAsync()
+	{
+		string solutionPath = Scratch(() => TestSolutions.CreateScratchSimpleSolution());
+		(RoslynInstance instance, _) = await ScratchAsync(() => solutionPath);
+		Solution solution = instance.CurrentSolution;
+		Project project = solution.Projects.Single();
+		INamedTypeSymbol? symbol = (await project.GetCompilationAsync())!.GetTypeByMetadataName("SimpleLibrary.Widget");
+		Assert.NotNull(symbol);
+
+		Solution renamed = await ProjectionRenamer.RenameAsync(
+			solution,
+			[new RenameTarget(solution, symbol)],
+			"WidgetRenamed");
+
+		string widgetPath = Path.Combine(Path.GetDirectoryName(solutionPath)!, "SimpleLibrary", "Widget.cs");
+		string text = await TextAtPath(renamed, widgetPath);
+		Assert.Contains("WidgetRenamed", text);
+		Assert.DoesNotContain("class Widget", text);
 	}
 
 	private static async Task<string> TextAtPath(Solution solution, string path)

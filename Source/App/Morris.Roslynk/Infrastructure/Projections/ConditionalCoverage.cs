@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Morris.Roslynk.Infrastructure.Razor;
+using Morris.Roslynk.Infrastructure.Writing;
 
 namespace Morris.Roslynk.Infrastructure.Projections;
 
@@ -37,7 +38,7 @@ public sealed class ConditionalCoverage
 
 		var takenAnywhere = new Dictionary<string, bool>(StringComparer.Ordinal);
 		var branches = new Dictionary<string, DeadConditional>(StringComparer.Ordinal);
-		var analyzedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var analyzedFiles = new HashSet<string>(AtomicFileWriter.PathComparer);
 
 		foreach (Project project in solution.Projects)
 		{

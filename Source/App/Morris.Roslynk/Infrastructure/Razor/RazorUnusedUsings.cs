@@ -1,3 +1,4 @@
+using Morris.Roslynk.Infrastructure.Workspaces;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -49,7 +50,7 @@ public static partial class RazorUnusedUsings
 			return (updated, 0);
 
 		SourceText rewritten = razorText.WithChanges(lines.Select(line => new TextChange(line, "")));
-		foreach (DocumentId documentId in updated.GetDocumentIdsWithFilePath(razorPath))
+		foreach (DocumentId documentId in updated.GetDocumentIdsWithExactFilePath(razorPath))
 		{
 			if (updated.GetAdditionalDocument(documentId) is not null)
 				updated = updated.WithAdditionalDocumentText(documentId, rewritten);

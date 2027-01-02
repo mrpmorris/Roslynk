@@ -126,17 +126,36 @@ public class ApplyPipelineTests : MutatingTestBase
 		if (OperatingSystem.IsLinux())
 			await WhenPathsDifferOnlyInCaseOnLinux_ThenBothFilesAreWritten();
 		else
-			WhenPathsDifferOnlyInCase_OnCaseInsensitivePlatforms_CollapseToOnePath();
+			await WhenPathsDifferOnlyInCase_OnCaseInsensitivePlatforms_CollapseToOnePath();
 	}
 
-	private static void WhenPathsDifferOnlyInCase_OnCaseInsensitivePlatforms_CollapseToOnePath()
+	private async Task WhenPathsDifferOnlyInCase_OnCaseInsensitivePlatforms_CollapseToOnePath()
 	{
-		string first = OperatingSystem.IsWindows() ? @"C:\src\Alpha.cs" : "/src/Alpha.cs";
-		string second = OperatingSystem.IsWindows() ? @"C:\src\alpha.cs" : "/src/alpha.cs";
-		var seen = new HashSet<string>(AtomicFileWriter.PathComparer);
+		string solutionPath = Scratch(() => TestSolutions.CreateScratchSimpleSolution());
+		string widgetPath = Path.Combine(Path.GetDirectoryName(solutionPath)!, "SimpleLibrary", "Widget.cs");
+		string variantPath = Path.Combine(Path.GetDirectoryName(widgetPath)!, "widget.cs");
 
-		Assert.True(seen.Add(first));
-		Assert.False(seen.Add(second));
+		using var registry = new InstanceRegistry();
+		RoslynInstance instance = await registry.GetOrAddAsync(solutionPath);
+		Solution solution = instance.CurrentSolution;
+		Project project = solution.Projects.Single();
+		DocumentId widgetId = FindDocumentIdByExactPath(solution, widgetPath);
+		string loaded = (await solution.GetDocument(widgetId)!.GetTextAsync()).ToString();
+
+		// On Windows and macOS widget.cs names the same file as Widget.cs, so a second document under that
+		// spelling is the same physical file and must collapse into one changed path and one write.
+		DocumentId variantId = DocumentId.CreateNewId(project.Id);
+		solution = solution.AddDocument(variantId, "widget.cs", SourceText.From(loaded), filePath: variantPath);
+		Solution updated = solution
+			.WithDocumentText(widgetId, SourceText.From(loaded + "// Widget edit\n"))
+			.WithDocumentText(variantId, SourceText.From(loaded + "// Widget edit\n"));
+
+		IReadOnlyList<string> preview = ApplyPipeline.GetChangedFilePaths(solution, updated);
+		Assert.Single(preview);
+
+		await new ApplyPipeline().ApplyAsync(instance, updated);
+
+		Assert.Equal(loaded + "// Widget edit\n", await File.ReadAllTextAsync(widgetPath));
 	}
 
 	private async Task WhenPathsDifferOnlyInCaseOnLinux_ThenBothFilesAreWritten()
